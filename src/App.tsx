@@ -1,4 +1,9 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { onAuthStateChanged, type User } from 'firebase/auth';
+import { Cloud, LogIn, LogOut } from 'lucide-react';
+import { AuthModal } from './components/AuthModal';
+import { auth, logoutCloud, pullUserProgressFromCloud } from './utils/firebaseCloud';
+import { STORAGE_KEYS } from './utils/storage';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, BookOpen, Calendar, ChevronLeft, ChevronRight, Download, RotateCcw } from 'lucide-react';
 import { BasicLessonModal } from './components/BasicLessonModal';
 import { CourseModal } from './components/CourseModal';
@@ -93,6 +98,8 @@ export default function App() {
   );
   const [modal, setModal] = useState<ActiveModal>({ kind: 'none' });
   const [downloadToast, setDownloadToast] = useState<string | null>(null);
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [selectedWeekIdx, setSelectedWeekIdx] = useState<number>(() =>
     getWeekIndexForDate(new Date()),
   );
@@ -125,6 +132,20 @@ export default function App() {
     setTopicStudyState(loadTopicStudyState());
   }, []);
 
+    useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (u) => {
+      setCloudUser(u);
+      if (u) {
+        const restored = await pullUserProgressFromCloud(u, STORAGE_KEYS);
+        if (restored) {
+          reloadAllFromStorage();
+          setDownloadToast('☁️ Progreso sincronizado con tu cuenta');
+          window.setTimeout(() => setDownloadToast(null), 3000);
+        }
+      }
+    });
+    return () => unsub();
+  }, [reloadAllFromStorage]);
   const weekSummary = useMemo(
     () => getWeekScheduleSummary(selectedWeekIdx),
     [selectedWeekIdx],
@@ -417,6 +438,35 @@ export default function App() {
               </button>
             )}
 
+            {cloudUser ? (
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-bold text-emerald-200">
+                <Cloud className="h-3.5 w-3.5 text-emerald-400" />
+                <span className="max-w-[130px] truncate">
+                  {cloudUser.email || cloudUser.phoneNumber || 'Cuenta activa'}
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await logoutCloud();
+                    for (const k of STORAGE_KEYS) window.localStorage.removeItem(k);
+                    reloadAllFromStorage();
+                  }}
+                  className="ml-1 rounded p-0.5 text-rose-300 hover:bg-rose-900/50 hover:text-white"
+                  title="Cerrar sesión"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#9333ea] to-[#c026d3] px-3.5 py-2 text-xs font-extrabold text-white shadow transition hover:brightness-110"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Iniciar sesión</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleDownloadHtml}
@@ -690,7 +740,16 @@ export default function App() {
           />
         )}
       </ModalShell>
-    </div>
+      {showAuthModal && (
+        <AuthModal
+          onClose={() => setShowAuthModal(false)}
+          onSuccess={() => {
+            setDownloadToast('☁️ Sesión iniciada y progreso respaldado');
+            window.setTimeout(() => setDownloadToast(null), 3000);
+          }}
+        />
+      )}    </div>
   );
 }
+
 

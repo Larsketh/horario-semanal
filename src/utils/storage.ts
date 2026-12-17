@@ -1,3 +1,4 @@
+﻿import { syncSingleKeyToCloud } from './firebaseCloud';
 import type {
   LogEntry,
   RutaState,
@@ -34,6 +35,7 @@ export function lsSet<T>(key: string, value: T): void {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
     window.localStorage.setItem(key, JSON.stringify(value));
+    void syncSingleKeyToCloud(key, value);
   } catch {
     // Ignore storage quota or private mode errors
   }
@@ -156,3 +158,4 @@ export function importBackupJson(rawText: string): { ok: boolean; message: strin
     return { ok: false, message: 'Ese texto no es una copia válida.' };
   }
 }
+
