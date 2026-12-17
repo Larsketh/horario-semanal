@@ -449,6 +449,7 @@ export default function App() {
                   onClick={async (e) => { e.stopPropagation();
                     await logoutCloud();
                     for (const k of STORAGE_KEYS) window.localStorage.removeItem(k);
+                    window.localStorage.removeItem('linked_phone_v1');
                     reloadAllFromStorage();
                   }}
                   className="ml-1 rounded p-0.5 text-rose-300 hover:bg-rose-900/50 hover:text-white"
@@ -751,6 +752,7 @@ export default function App() {
       )}    </div>
   );
 }
+
 
 
 

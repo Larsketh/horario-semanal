@@ -1,6 +1,8 @@
 ﻿import { useState } from 'react';
 import { Phone, ShieldCheck, CheckCircle2, X } from 'lucide-react';
-import { auth, loginWithGoogle, saveUserPhoneProfile } from '../utils/firebaseCloud';
+import { LogOut } from 'lucide-react';
+import { auth, loginWithGoogle, logoutCloud, saveUserPhoneProfile } from '../utils/firebaseCloud';
+import { STORAGE_KEYS } from '../utils/storage';
 
 interface AuthModalProps {
   onClose: () => void;
@@ -121,9 +123,24 @@ export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
                 <span>{loading ? 'Guardando...' : 'Guardar número en mi cuenta'}</span>
               )}
             </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await logoutCloud();
+                for (const k of STORAGE_KEYS) window.localStorage.removeItem(k);
+                window.localStorage.removeItem('linked_phone_v1');
+                onClose();
+                window.location.reload();
+              }}
+              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-950/40 py-2 text-xs font-bold text-rose-200 transition hover:bg-rose-900/60 hover:text-white"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Cerrar sesión</span>
+            </button>
           </form>
         )}
       </div>
     </div>
   );
 }
+
