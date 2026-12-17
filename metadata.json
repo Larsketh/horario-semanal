@@ -1,0 +1,8 @@
+{
+  "name": "Horario Interactivo Fase 1 — Verano Pisco",
+  "description": "Agenda semanal interactiva de estudio de verano con rutas de aprendizaje, minijuegos contrarreloj, test semanal sobre 20, plan de 9 meses y estadísticas en tiempo real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

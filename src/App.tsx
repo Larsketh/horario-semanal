@@ -1,0 +1,696 @@
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BarChart3, BookOpen, Calendar, ChevronLeft, ChevronRight, Download, RotateCcw } from 'lucide-react';
+import { BasicLessonModal } from './components/BasicLessonModal';
+import { CourseModal } from './components/CourseModal';
+import { ModalShell } from './components/ModalShell';
+import { PlanModal } from './components/PlanModal';
+import { RutaModal } from './components/RutaModal';
+import { ScheduleGrid } from './components/ScheduleGrid';
+import { StatsModal } from './components/StatsModal';
+import { TemarioModal } from './components/TemarioModal';
+import { TopicStudioModal } from './components/TopicStudioModal';
+import { WeeklyTestModal } from './components/WeeklyTestModal';
+import { getDueTemas } from './utils/quizEngine';
+import {
+  formatClock12h,
+  getActiveScheduleState,
+  getTemarioProgressSummary,
+  PISCO_TIPS,
+  TEMAS_META,
+} from './utils/scheduleData';
+import { generateStandaloneHtml } from './utils/standaloneHtml';
+import {
+  appendLogEntry,
+  loadCheckboxMap,
+  loadLogEntries,
+  loadRutaState,
+  loadSatScores,
+  loadSchedulePins,
+  loadStudyProgress,
+  loadTopicStudyState,
+  lsSet,
+} from './utils/storage';
+import {
+  getActiveStageSummary,
+  getCourseWeekJumps,
+  getTemarioStepByNumber,
+  getWeekIndexForDate,
+  getWeekScheduleSummary,
+  makeSlotKey,
+  resolveWeeklyTemarioSlots,
+  TOTAL_SCHEDULE_WEEKS,
+} from './utils/temarioSchedule';
+import { getDueTemarioSteps } from './utils/topicEngine';
+import type {
+  CourseType,
+  LinkedInteractive,
+  LogEntry,
+  ResolvedScheduleSlot,
+  RutaState,
+  RutaTopicProgress,
+  SatScoreRecord,
+  SchedulePinMap,
+  StudyProgressState,
+  TemaId,
+  TopicStepProgress,
+  TopicStudyState,
+} from './utils/types';
+
+type ActiveModal =
+  | { kind: 'none' }
+  | {
+      kind: 'topic';
+      step: number;
+      initialTab?: 'estudiar' | 'practicar' | 'minijuegos' | 'repasar';
+      slotMeta?: { dayName: string; timeLabel: string; slotKey: string };
+    }
+  | { kind: 'ruta'; temaId: TemaId; initialView: 'ruta' | 'repaso'; title: string }
+  | { kind: 'course'; courseType: CourseType; title: string }
+  | { kind: 'weekly'; initialMode: 'test' | 'progress'; title: string }
+  | { kind: 'basic'; cellTitle: string; title: string }
+  | { kind: 'repaso' }
+  | { kind: 'temario' }
+  | { kind: 'plan' }
+  | { kind: 'stats' };
+
+export default function App() {
+  const [now, setNow] = useState<Date>(() => new Date());
+  const [studyProgress, setStudyProgress] = useState<StudyProgressState>(() =>
+    loadStudyProgress(),
+  );
+  const [satScores, setSatScores] = useState<SatScoreRecord[]>(() => loadSatScores());
+  const [rutaState, setRutaState] = useState<RutaState>(() => loadRutaState());
+  const [logEntries, setLogEntries] = useState<LogEntry[]>(() => loadLogEntries());
+  const [temarioMap, setTemarioMap] = useState<Record<string, number>>(() =>
+    loadCheckboxMap('temario_v1'),
+  );
+  const [planMap, setPlanMap] = useState<Record<string, number>>(() =>
+    loadCheckboxMap('plan_v1'),
+  );
+  const [pinMap, setPinMap] = useState<SchedulePinMap>(() => loadSchedulePins());
+  const [topicStudyState, setTopicStudyState] = useState<TopicStudyState>(() =>
+    loadTopicStudyState(),
+  );
+  const [modal, setModal] = useState<ActiveModal>({ kind: 'none' });
+  const [downloadToast, setDownloadToast] = useState<string | null>(null);
+  const [selectedWeekIdx, setSelectedWeekIdx] = useState<number>(() =>
+    getWeekIndexForDate(new Date()),
+  );
+  const currentWeekIdx = getWeekIndexForDate(now);
+  const prevAutoWeekRef = useRef(currentWeekIdx);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // If user is currently viewing the live week and the calendar crosses to a new Monday, advance automatically
+  useEffect(() => {
+    if (prevAutoWeekRef.current !== currentWeekIdx) {
+      if (selectedWeekIdx === prevAutoWeekRef.current) {
+        setSelectedWeekIdx(currentWeekIdx);
+      }
+      prevAutoWeekRef.current = currentWeekIdx;
+    }
+  }, [currentWeekIdx, selectedWeekIdx]);
+
+  const reloadAllFromStorage = useCallback(() => {
+    setStudyProgress(loadStudyProgress());
+    setSatScores(loadSatScores());
+    setRutaState(loadRutaState());
+    setLogEntries(loadLogEntries());
+    setTemarioMap(loadCheckboxMap('temario_v1'));
+    setPlanMap(loadCheckboxMap('plan_v1'));
+    setPinMap(loadSchedulePins());
+    setTopicStudyState(loadTopicStudyState());
+  }, []);
+
+  const weekSummary = useMemo(
+    () => getWeekScheduleSummary(selectedWeekIdx),
+    [selectedWeekIdx],
+  );
+  const courseJumps = useMemo(() => getCourseWeekJumps(), []);
+  const allWeekSummaries = useMemo(
+    () => Array.from({ length: TOTAL_SCHEDULE_WEEKS }, (_, idx) => getWeekScheduleSummary(idx)),
+    [],
+  );
+
+  const resolvedSlots = useMemo<Record<string, ResolvedScheduleSlot>>(
+    () => resolveWeeklyTemarioSlots(temarioMap, pinMap, selectedWeekIdx),
+    [temarioMap, pinMap, selectedWeekIdx],
+  );
+
+  const activeStage = useMemo(() => getActiveStageSummary(temarioMap), [temarioMap]);
+
+  const handleDownloadHtml = useCallback(() => {
+    const html = generateStandaloneHtml();
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'horario-interactivo-fase-1-verano-pisco.html';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setDownloadToast('Archivo HTML completo descargado.');
+    window.setTimeout(() => setDownloadToast(null), 3500);
+  }, []);
+
+  const handleSelectStudyBlock = useCallback(
+    (
+      colIdx: number,
+      startMin: number,
+      timeLabel: string,
+      dayName: string,
+      cellTitle: string,
+    ) => {
+      if (dayName === 'Sábado' && cellTitle === 'Test Semanal') {
+        setModal({
+          kind: 'weekly',
+          initialMode: 'test',
+          title: 'Sábado · Test Semanal',
+        });
+        return;
+      }
+      if (dayName === 'Sábado' && cellTitle === 'Ver Progreso') {
+        setModal({
+          kind: 'weekly',
+          initialMode: 'progress',
+          title: 'Sábado · Ver Progreso e Historial (/20)',
+        });
+        return;
+      }
+
+      const slotKey = makeSlotKey(colIdx, startMin);
+      const slot = resolvedSlots[slotKey];
+
+      // Si es hoy Lunes 14 (Semana 1, colIdx === 0), abre la guía de Introducción
+      if (selectedWeekIdx === 0 && colIdx === 0) {
+        setModal({
+          kind: 'plan',
+        });
+        return;
+      }
+
+      const fallbackStep =
+        slot?.primaryStep?.step ??
+        slot?.practiceSteps[0]?.step ??
+        1;
+
+      setModal({
+        kind: 'topic',
+        step: fallbackStep,
+        initialTab: 'estudiar',
+        slotMeta: { dayName, timeLabel, slotKey },
+      });
+    },
+    [resolvedSlots, selectedWeekIdx],
+  );
+
+  const handleCompleteCourseStage = useCallback(
+    (course: CourseType, stage: 'g1' | 'g2' | 'ex') => {
+      setStudyProgress((prev) => {
+        const next: StudyProgressState = {
+          ...prev,
+          [course]: { ...prev[course], [stage]: true },
+        };
+        lsSet('study_prog_v2', next);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const handleSaveSatScore = useCallback((record: SatScoreRecord) => {
+    setSatScores((prev) => {
+      const next = [...prev, record];
+      lsSet('sat_scores_v1', next);
+      return next;
+    });
+  }, []);
+
+  const handleUpdateRuta = useCallback((temaId: TemaId, nextTopic: RutaTopicProgress) => {
+    setRutaState((prev) => {
+      const next: RutaState = { ...prev, [temaId]: nextTopic };
+      lsSet('ruta_v1', next);
+      return next;
+    });
+  }, []);
+
+  const handleAddLog = useCallback((entry: Omit<LogEntry, 'ts'>) => {
+    setLogEntries((prev) => appendLogEntry(prev, entry));
+  }, []);
+
+  const handleToggleTemario = useCallback((key: string, forceValue?: boolean) => {
+    setTemarioMap((prev) => {
+      const next = { ...prev };
+      const shouldCheck = forceValue !== undefined ? forceValue : !next[key];
+      if (shouldCheck) next[key] = 1;
+      else delete next[key];
+      lsSet('temario_v1', next);
+      return next;
+    });
+  }, []);
+
+  const handleTogglePlan = useCallback((key: string) => {
+    setPlanMap((prev) => {
+      const next = { ...prev };
+      if (next[key]) delete next[key];
+      else next[key] = 1;
+      lsSet('plan_v1', next);
+      return next;
+    });
+  }, []);
+
+  const handleUpdateTopicProgress = useCallback((step: number, nextProg: TopicStepProgress) => {
+    setTopicStudyState((prev) => {
+      const next: TopicStudyState = { ...prev, [`step_${step}`]: nextProg };
+      lsSet('topic_study_v1', next);
+      return next;
+    });
+  }, []);
+
+  const handlePinSlot = useCallback((pinKey: string, step: number) => {
+    setPinMap((prev) => {
+      const next: SchedulePinMap = { ...prev, [pinKey]: { step } };
+      lsSet('schedule_temario_v1', next);
+      return next;
+    });
+  }, []);
+
+  const handleUnpinSlot = useCallback((pinKey: string) => {
+    setPinMap((prev) => {
+      const next = { ...prev };
+      delete next[pinKey];
+      if (pinKey.startsWith('w0-')) {
+        delete next[pinKey.slice(3)];
+      }
+      lsSet('schedule_temario_v1', next);
+      return next;
+    });
+  }, []);
+
+  const handleResetAllPins = useCallback(() => {
+    setPinMap({});
+    lsSet('schedule_temario_v1', {});
+  }, []);
+
+  const handleOpenClassicInteractive = useCallback((linked: LinkedInteractive) => {
+    if (linked.kind === 'ruta') {
+      setModal({
+        kind: 'ruta',
+        temaId: linked.temaId,
+        initialView: 'ruta',
+        title: `${TEMAS_META[linked.temaId].emoji} ${TEMAS_META[linked.temaId].name}`,
+      });
+      return;
+    }
+    if (linked.kind === 'course') {
+      const titles: Record<CourseType, string> = {
+        sum: '➕ Clase 1: Sumas Básicas Rápidas',
+        t2: '🔢 Clase 1: Tabla del 2',
+        neg: '➕ Clase 1: Qué son Negativos',
+        mental: '🧠 Clase 2: Suma Mental',
+      };
+      setModal({
+        kind: 'course',
+        courseType: linked.courseType,
+        title: titles[linked.courseType],
+      });
+      return;
+    }
+    setModal({
+      kind: 'basic',
+      cellTitle: linked.lessonKey,
+      title: linked.lessonKey,
+    });
+  }, []);
+
+  const clock = formatClock12h(now);
+  const activeSlot = getActiveScheduleState(now);
+  const temarioSummary = getTemarioProgressSummary(temarioMap);
+  const dueTemas = getDueTemas(rutaState, now.getTime());
+  const dueTemarioSteps = useMemo(
+    () => getDueTemarioSteps(topicStudyState, now.getTime()),
+    [topicStudyState, now],
+  );
+  const totalDueCount = dueTemas.length + dueTemarioSteps.length;
+  const pinnedCount = Object.keys(pinMap).length;
+
+  const modalTitle = (() => {
+    switch (modal.kind) {
+      case 'topic': {
+        const meta = getTemarioStepByNumber(modal.step);
+        return meta ? `${meta.emoji} #${meta.step} · ${meta.title}` : `Paso #${modal.step}`;
+      }
+      case 'ruta':
+        return modal.title;
+      case 'course':
+        return modal.title;
+      case 'weekly':
+        return modal.title;
+      case 'basic':
+        return modal.title;
+      case 'repaso':
+        return '🔁 Repaso de hoy';
+      case 'temario':
+        return '📚 Temario Maestro · 350 Pasos UNI';
+      case 'plan':
+        return '🗓️ Plan de 9 meses · UNI';
+      case 'stats':
+        return '📊 Estadísticas';
+      default:
+        return '';
+    }
+  })();
+
+  return (
+    <div className="mx-auto max-w-[1420px] px-3 py-4 sm:px-5 sm:py-5">
+      <div className="mb-4 rounded-2xl border border-[#2c263d] bg-[#141220] p-4 shadow-lg sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252036] pb-3.5">
+          <div>
+            <h1 className="text-xl font-extrabold text-white sm:text-2xl">
+              Horario Semanal
+            </h1>
+            <p className="text-xs text-[#a19bb5]">
+              Toca cualquier materia para estudiar y aprobar su examen
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setModal({ kind: 'temario' })}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#7c3aed] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#6d28d9]"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>Temario ({temarioSummary.done}/{temarioSummary.total})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModal({ kind: 'plan' })}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#3b285c] bg-[#1e1830] px-3.5 py-2 text-xs font-bold text-[#f5d0fe] transition hover:border-[#e879f9]"
+            >
+              <Calendar className="h-3.5 w-3.5" />
+              <span>Plan</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModal({ kind: 'stats' })}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#3b285c] bg-[#1e1830] px-3.5 py-2 text-xs font-bold text-[#f5d0fe] transition hover:border-[#e879f9]"
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              <span>Notas</span>
+            </button>
+
+            {totalDueCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setModal({ kind: 'repaso' })}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#c026d3] px-3.5 py-2 text-xs font-bold text-white transition hover:brightness-110"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Repasar ({totalDueCount})</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleDownloadHtml}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#3b285c] bg-[#1e1830] px-3 py-2 text-xs font-bold text-[#c4b5fd] transition hover:border-[#e879f9]"
+              title="Descargar copia en HTML"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Guardar</span>
+            </button>
+
+            <div className="ml-1 text-right">
+              <div className="font-mono text-sm font-extrabold text-[#f5d0fe]">{clock.time}</div>
+              <div className="text-[11px] capitalize text-[#a19bb5]">{clock.date}</div>
+            </div>
+          </div>
+        </div>
+
+        {downloadToast && (
+          <div className="mt-3 rounded-xl bg-[#052e16] px-3.5 py-2 text-xs font-bold text-[#86efac]">
+            ✔ {downloadToast}
+          </div>
+        )}
+
+        <div className="mt-3.5 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+          <div className="flex-1">
+            <div className="mb-1 flex items-center justify-between text-xs">
+              <span className="font-bold text-[#e2dff0]">
+                {activeStage.nextStep
+                  ? `Siguiente tema: #${activeStage.nextStep.step} ${activeStage.nextStep.title}`
+                  : '¡Todos los temas aprobados!'}
+              </span>
+              <span className="font-mono font-bold text-[#e879f9]">
+                {temarioSummary.done}/{temarioSummary.total} ({temarioSummary.pct}%)
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#221c35]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#7c3aed] to-[#e879f9] transition-all duration-300"
+                style={{ width: `${temarioSummary.pct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={selectedWeekIdx <= 0}
+              onClick={() => setSelectedWeekIdx((w) => Math.max(0, w - 1))}
+              className="rounded-xl border border-[#3b285c] bg-[#1e1830] px-2.5 py-1.5 text-xs font-bold text-[#f5d0fe] hover:border-[#e879f9] disabled:opacity-40"
+            >
+              ← Anterior
+            </button>
+
+            <select
+              aria-label="Seleccionar semana"
+              value={selectedWeekIdx}
+              onChange={(e) => setSelectedWeekIdx(Number(e.target.value))}
+              className="rounded-xl border border-[#3b285c] bg-[#1e1830] px-3 py-1.5 text-xs font-bold text-white"
+            >
+              {allWeekSummaries.map((ws) => (
+                <option key={ws.weekIdx} value={ws.weekIdx}>
+                  Semana {ws.weekNumber} · {ws.dateRangeLabel}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              disabled={selectedWeekIdx >= TOTAL_SCHEDULE_WEEKS - 1}
+              onClick={() => setSelectedWeekIdx((w) => Math.min(TOTAL_SCHEDULE_WEEKS - 1, w + 1))}
+              className="rounded-xl border border-[#3b285c] bg-[#1e1830] px-2.5 py-1.5 text-xs font-bold text-[#f5d0fe] hover:border-[#e879f9] disabled:opacity-40"
+            >
+              Siguiente →
+            </button>
+
+            {selectedWeekIdx !== currentWeekIdx && (
+              <button
+                type="button"
+                onClick={() => setSelectedWeekIdx(currentWeekIdx)}
+                className="rounded-xl bg-[#7c3aed] px-2.5 py-1.5 text-xs font-bold text-white"
+              >
+                Hoy
+              </button>
+            )}
+
+            <select
+              aria-label="Ir a curso"
+              value=""
+              onChange={(e) => {
+                if (e.target.value !== '') {
+                  setSelectedWeekIdx(Number(e.target.value));
+                }
+              }}
+              className="rounded-xl border border-[#3b285c] bg-[#1e1830] px-2.5 py-1.5 text-xs font-bold text-[#c4b5fd]"
+            >
+              <option value="">Elegir curso...</option>
+              {courseJumps.map((cj) => (
+                <option key={cj.id} value={cj.startWeekIdx}>
+                  {cj.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Main 7-Day Interactive Schedule Table */}
+      <ScheduleGrid
+        activeJsDay={activeSlot.jsDay}
+        activeColIndex={activeSlot.colIndex}
+        activeRowStart={activeSlot.activeRowStart}
+        isCurrentWeek={selectedWeekIdx === currentWeekIdx}
+        dayDates={weekSummary.dayDates}
+        resolvedSlots={resolvedSlots}
+        onSelectStudyBlock={handleSelectStudyBlock}
+      />
+
+      {/* Bottom Tips */}
+      <section className="mt-3.5 grid grid-cols-1 gap-2.5 md:grid-cols-3">
+        {PISCO_TIPS.map((tip) => (
+          <div
+            key={tip.title}
+            className="rounded-xl border border-[#2c263d] bg-[#15141e] px-3.5 py-2.5 text-xs leading-relaxed text-[#a19bb5]"
+          >
+            <strong className="font-extrabold text-[#e879f9]">{tip.title}</strong> {tip.body}
+          </div>
+        ))}
+      </section>
+
+      {/* Modals */}
+      <ModalShell
+        open={modal.kind !== 'none'}
+        title={modalTitle}
+        onClose={() => setModal({ kind: 'none' })}
+        wide={
+          modal.kind === 'stats' ||
+          modal.kind === 'plan' ||
+          modal.kind === 'temario' ||
+          modal.kind === 'topic'
+        }
+      >
+        {modal.kind === 'topic' && (
+          <TopicStudioModal
+            step={modal.step}
+            initialTab={modal.initialTab}
+            slotContext={
+              modal.slotMeta && resolvedSlots[modal.slotMeta.slotKey]
+                ? {
+                    dayName: modal.slotMeta.dayName,
+                    timeLabel: modal.slotMeta.timeLabel,
+                    slot: resolvedSlots[modal.slotMeta.slotKey],
+                  }
+                : undefined
+            }
+            temarioMap={temarioMap}
+            topicStudyState={topicStudyState}
+            pinMap={pinMap}
+            onSelectStep={(nextStep) =>
+              setModal((prev) => (prev.kind === 'topic' ? { ...prev, step: nextStep } : prev))
+            }
+            onToggleTemario={handleToggleTemario}
+            onUpdateTopicProgress={handleUpdateTopicProgress}
+            onPinSlot={handlePinSlot}
+            onUnpinSlot={handleUnpinSlot}
+            onAddLog={handleAddLog}
+            onOpenClassicInteractive={handleOpenClassicInteractive}
+          />
+        )}
+        {modal.kind === 'repaso' && (
+          <div className="space-y-3">
+            <p className="text-xs text-[#a19bb5]">
+              Temas programados para repasar hoy según tu curva espaciada (1, 3, 7, 14 y 30 días).
+            </p>
+            {dueTemarioSteps.length > 0 && (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {dueTemarioSteps.map((stItem) => (
+                  <button
+                    key={stItem.step}
+                    type="button"
+                    onClick={() =>
+                      setModal({ kind: 'topic', step: stItem.step, initialTab: 'repasar' })
+                    }
+                    className="rounded-xl border border-[#a855f7] bg-[#7c3aed]/20 p-3.5 text-left transition hover:border-[#f0abfc] hover:bg-[#a855f7]/35"
+                  >
+                    <div className="font-mono-tabular text-xs font-bold text-[#c4b5fd]">
+                      {stItem.emoji} #{stItem.step} · {stItem.stageName}
+                    </div>
+                    <div className="mt-1 font-extrabold text-[#f5d0fe]">{stItem.title}</div>
+                  </button>
+                ))}
+              </div>
+            )}
+            {dueTemas.length > 0 && (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {dueTemas.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() =>
+                      setModal({
+                        kind: 'ruta',
+                        temaId: id,
+                        initialView: 'repaso',
+                        title: '🔁 Repaso de hoy',
+                      })
+                    }
+                    className="rounded-xl border border-[#a855f7] bg-[#7c3aed]/20 p-3.5 text-left transition hover:border-[#f0abfc] hover:bg-[#a855f7]/35"
+                  >
+                    <div className="font-extrabold text-[#f5d0fe]">
+                      {TEMAS_META[id].emoji} {TEMAS_META[id].name}
+                    </div>
+                    <div className="mt-1 text-xs text-[#a19bb5]">{TEMAS_META[id].curso}</div>
+                  </button>
+                ))}
+              </div>
+            )}
+            {totalDueCount === 0 && (
+              <div className="rounded-xl border border-[#2e2447] bg-[#14121e] p-5 text-center">
+                <p className="font-extrabold text-[#86efac]">✔ No tienes repasos pendientes hoy</p>
+              </div>
+            )}
+          </div>
+        )}
+        {modal.kind === 'ruta' && (
+          <RutaModal
+            initialView={modal.initialView}
+            temaId={modal.temaId}
+            rutaState={rutaState}
+            onUpdateRuta={handleUpdateRuta}
+            onAddLog={handleAddLog}
+          />
+        )}
+        {modal.kind === 'course' && (
+          <CourseModal
+            courseType={modal.courseType}
+            progress={studyProgress}
+            onCompleteStage={handleCompleteCourseStage}
+          />
+        )}
+        {modal.kind === 'weekly' && (
+          <WeeklyTestModal
+            initialMode={modal.initialMode}
+            satScores={satScores}
+            onSaveScore={handleSaveSatScore}
+          />
+        )}
+        {modal.kind === 'basic' && <BasicLessonModal cellTitle={modal.cellTitle} />}
+        {modal.kind === 'temario' && (
+          <TemarioModal
+            checkedMap={temarioMap}
+            topicStudyState={topicStudyState}
+            onToggleTopic={(k) => handleToggleTemario(k)}
+            onOpenTopic={(stepNum) =>
+              setModal({ kind: 'topic', step: stepNum, initialTab: 'estudiar' })
+            }
+          />
+        )}
+        {modal.kind === 'plan' && (
+          <PlanModal checkedMap={planMap} onToggleGoal={handleTogglePlan} />
+        )}
+        {modal.kind === 'stats' && (
+          <StatsModal
+            log={logEntries}
+            rutaState={rutaState}
+            topicStudyState={topicStudyState}
+            satScores={satScores}
+            temarioDone={temarioSummary.done}
+            temarioTotal={temarioSummary.total}
+            onReloadData={reloadAllFromStorage}
+            onDownloadHtml={handleDownloadHtml}
+          />
+        )}
+      </ModalShell>
+    </div>
+  );
+}
+
