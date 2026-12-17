@@ -103,7 +103,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
         }}
         onMouseUp={() => setPan(false)}
         onMouseLeave={() => setPan(false)}
-        className={`fixed inset-0 z-[9999] overflow-hidden bg-[#0b0914] text-white select-none ${pan ? 'cursor-grabbing' : 'cursor-grab'}`}
+        className={`fixed inset-0 z-[9999] overflow-hidden bg-[#12151c] text-white select-none ${pan ? 'cursor-grabbing' : 'cursor-grab'}`}
       >
         <div
           className={`fixed top-0 right-0 left-0 z-20 flex items-center justify-between border-b border-[#2e2447]/80 bg-[#141122]/90 px-5 py-2.5 text-xs backdrop-blur-md transition-all duration-300 ${
@@ -186,7 +186,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
               key={`${pdfUrl}-${zoomPct}`}
               src={`${encodeURI(pdfUrl)}#toolbar=0&navpanes=0&scrollbar=0&zoom=${zoomPct}`}
               title={title}
-              className="pointer-events-none h-full w-[calc(100%+20px)] max-w-none border-0 bg-[#12151c]"
+              className="pointer-events-none h-[calc(100%+28px)] w-[calc(100%+20px)] max-w-none border-0 bg-[#12151c]"
             />
           ) : (
             children
@@ -214,3 +214,5 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     </div>
   );
 }
+
+
