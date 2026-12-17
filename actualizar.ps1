@@ -63,28 +63,39 @@ $apiUrl = "https://$hostApi/repos/Larsketh/horario-semanal/actions/runs?per_page
 $pct = 10
 $estadoFinal = "timeout"
 
-for ($i = 1; $i -le 15; $i++) {
+for ($i = 1; $i -le 45; $i++) {
     $llenos = [math]::Floor($pct / 5)
     $vacios = 20 - $llenos
     $barra = ("█" * $llenos) + ("░" * $vacios)
     Write-Host "`r⏳ Publicando en la web: [$barra] $pct% " -NoNewline -ForegroundColor Yellow
 
-    Start-Sleep -Seconds 3
-    try {
-        $res = Invoke-RestMethod -Uri $apiUrl -Headers @{ "User-Agent" = "PowerShell" } -TimeoutSec 5
-        $run = $res.workflow_runs | Where-Object { $_.head_sha -eq $shaLocal } | Select-Object -First 1
-        if ($run) {
-            if ($run.status -eq "in_progress" -and $pct -lt 75) { $pct += 10 }
-            elseif ($run.status -eq "completed") {
-                $estadoFinal = $run.conclusion
-                break
+    if ($i % 2 -eq 0) {
+        try {
+            $res = Invoke-RestMethod -Uri $apiUrl -Headers @{ "User-Agent" = "PowerShell" } -TimeoutSec 4
+            $run = $res.workflow_runs | Where-Object { $_.head_sha -eq $shaLocal } | Select-Object -First 1
+            if ($run) {
+                if ($run.status -eq "in_progress" -and $pct -lt 70) { $pct += 8 }
+                elseif ($run.status -eq "completed") {
+                    $estadoFinal = $run.conclusion
+                    break
+                }
             }
-        }
-    } catch {}
-    if ($pct -lt 90) { $pct += 5 }
+        } catch {}
+    }
+
+    Start-Sleep -Seconds 1
+    if ($pct -lt 92) { $pct += 2 }
 }
 
+# Rellena suavemente hasta 100% apenas GitHub confirma el check verde
 if ($estadoFinal -eq "success") {
+    while ($pct -lt 100) {
+        $pct = [math]::Min(100, $pct + 5)
+        $llenos = [math]::Floor($pct / 5)
+        $barra = ("█" * $llenos) + ("░" * (20 - $llenos))
+        Write-Host "`r⏳ Publicando en la web: [$barra] $pct% " -NoNewline -ForegroundColor Yellow
+        Start-Sleep -Milliseconds 60
+    }
     Write-Host "`r✅ Publicado en la web: [████████████████████] 100% ¡LISTO EN VIVO!" -ForegroundColor Green
 } elseif ($estadoFinal -eq "timeout") {
     Write-Host "`r⚠️ Publicado en la web: [████████████████████] 100% (Recarga tu web con Ctrl+F5)" -ForegroundColor Cyan
