@@ -1,12 +1,13 @@
 ﻿import { useEffect, useRef, useState } from 'react';
-import { Minimize2, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { Minimize2, ZoomIn, ZoomOut, RotateCcw, ChevronUp, ChevronDown } from 'lucide-react';
 
 export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; title: string; pdfUrl?: string; children?: React.ReactNode }) {
   const [full, setFull] = useState(false);
-  const [scale, setScale] = useState(1.25);
+  const [zoomPct, setZoomPct] = useState(130);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [pan, setPan] = useState(false);
   const [hudVisible, setHudVisible] = useState(true);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const start = useRef({ x: 0, y: 0 });
   const hideTimer = useRef<number | null>(null);
 
@@ -16,45 +17,74 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     hideTimer.current = window.setTimeout(() => setHudVisible(false), 2500);
   };
 
+  const enterFullscreen = async () => {
+    setFull(true);
+    setZoomPct(130);
+    setPos({ x: 0, y: 0 });
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {}
+  };
+
+  const exitFullscreen = async () => {
+    setFull(false);
+    setZoomPct(130);
+    setPos({ x: 0, y: 0 });
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {}
+  };
+
   useEffect(() => {
     if (!full) return;
     revealHud();
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
+        exitFullscreen();
+      } else if (e.key === 'ArrowDown') {
+        setPos((prev) => ({ ...prev, y: prev.y - 120 }));
+      } else if (e.key === 'ArrowUp') {
+        setPos((prev) => ({ ...prev, y: Math.min(0, prev.y + 120) }));
+      }
+    };
+
+    const onFsChange = () => {
+      if (!document.fullscreenElement) {
         setFull(false);
-        setScale(1.25);
+        setZoomPct(130);
         setPos({ x: 0, y: 0 });
       }
     };
+
     window.addEventListener('keydown', onKey, true);
+    document.addEventListener('fullscreenchange', onFsChange);
     return () => {
       window.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('fullscreenchange', onFsChange);
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
     };
   }, [full]);
 
-  const body = pdfUrl ? (
-    <iframe
-      src={`${encodeURI(pdfUrl)}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
-      title={title}
-      className={`pointer-events-none w-full border-0 bg-[#12151c] ${full ? 'h-[140vh]' : 'h-[450px] rounded-xl'}`}
-    />
-  ) : children;
-
   if (full) {
     return (
       <div
+        ref={containerRef}
         onContextMenu={(e) => e.preventDefault()}
         onWheel={(e) => {
           revealHud();
           if (e.ctrlKey || e.metaKey) {
             e.preventDefault();
-            const delta = e.deltaY < 0 ? 0.12 : -0.12;
-            setScale((s) => Math.min(3, Math.max(0.7, +(s + delta).toFixed(2))));
+            const step = e.deltaY < 0 ? 15 : -15;
+            setZoomPct((z) => Math.min(300, Math.max(70, z + step)));
           } else {
-            setPos((prev) => ({ ...prev, y: prev.y - e.deltaY * 0.85 }));
+            setPos((prev) => ({ ...prev, y: Math.min(80, prev.y - e.deltaY * 0.9) }));
           }
         }}
         onMouseDown={(e) => {
@@ -73,37 +103,115 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
         onMouseLeave={() => setPan(false)}
         className={`fixed inset-0 z-[9999] overflow-hidden bg-[#0b0914] text-white select-none ${pan ? 'cursor-grabbing' : 'cursor-grab'}`}
       >
+        {/* Barra superior auto-ocultable */}
         <div
-          className={`fixed top-0 right-0 left-0 z-10 flex items-center justify-between border-b border-[#2e2447] bg-[#141122]/95 px-4 py-2 text-xs backdrop-blur transition-opacity duration-300 ${
-            hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+          className={`fixed top-0 right-0 left-0 z-20 flex items-center justify-between border-b border-[#2e2447]/80 bg-[#141122]/90 px-5 py-2.5 text-xs backdrop-blur-md transition-all duration-300 ${
+            hudVisible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-full opacity-0'
           }`}
         >
           <div className="flex items-center gap-3">
             <span className="font-extrabold text-[#f0abfc]">{title}</span>
-            <span className="hidden text-[#a19bb5] sm:inline">🖱️ Rueda: bajar/subir · Ctrl+Rueda: zoom · Clic derecho: arrastrar · ESC: salir</span>
+            <span className="hidden text-[#a19bb5] md:inline">
+              🖱️ Rueda: subir/bajar · Ctrl+Rueda: zoom nítido · Clic derecho: mover · ESC: salir
+            </span>
           </div>
+
           <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => setScale((s) => Math.max(0.7, +(s - 0.15).toFixed(2)))} className="rounded-lg border border-[#3b285c] bg-[#1e1830] p-1.5 text-[#f5d0fe]"><ZoomOut className="h-4 w-4" /></button>
-            <span className="w-12 text-center font-mono font-bold text-[#c4b5fd]">{Math.round(scale * 100)}%</span>
-            <button type="button" onClick={() => setScale((s) => Math.min(3, +(s + 0.15).toFixed(2)))} className="rounded-lg border border-[#3b285c] bg-[#1e1830] p-1.5 text-[#f5d0fe]"><ZoomIn className="h-4 w-4" /></button>
-            <button type="button" onClick={() => { setScale(1.25); setPos({ x: 0, y: 0 }); }} className="rounded-lg border border-[#3b285c] bg-[#1e1830] p-1.5 text-[#c4b5fd]"><RotateCcw className="h-4 w-4" /></button>
-            <button type="button" onClick={() => { setFull(false); setScale(1.25); setPos({ x: 0, y: 0 }); }} className="ml-2 inline-flex items-center gap-1 rounded-lg bg-[#e11d48] px-3 py-1.5 font-extrabold text-white"><Minimize2 className="h-3.5 w-3.5" /><span>Salir (ESC)</span></button>
+            <button
+              type="button"
+              onClick={() => setZoomPct((z) => Math.max(70, z - 15))}
+              className="rounded-lg border border-[#3b285c] bg-[#1e1830] p-1.5 text-[#f5d0fe] hover:bg-[#7c3aed]"
+              title="Alejar"
+            >
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <span className="w-12 text-center font-mono font-bold text-[#c4b5fd]">{zoomPct}%</span>
+            <button
+              type="button"
+              onClick={() => setZoomPct((z) => Math.min(300, z + 15))}
+              className="rounded-lg border border-[#3b285c] bg-[#1e1830] p-1.5 text-[#f5d0fe] hover:bg-[#7c3aed]"
+              title="Acercar"
+            >
+              <ZoomIn className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => { setZoomPct(130); setPos({ x: 0, y: 0 }); }}
+              className="rounded-lg border border-[#3b285c] bg-[#1e1830] p-1.5 text-[#c4b5fd] hover:text-white"
+              title="Centrar vista"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={exitFullscreen}
+              className="ml-2 inline-flex items-center gap-1 rounded-lg bg-[#e11d48] px-3 py-1.5 font-extrabold text-white hover:bg-[#be123c]"
+            >
+              <Minimize2 className="h-3.5 w-3.5" />
+              <span>Salir (ESC)</span>
+            </button>
           </div>
         </div>
 
+        {/* Flechas flotantes en la esquina inferior derecha que también se ocultan juntas */}
         <div
-          style={{ transform: `translate(${pos.x}px, ${pos.y}px) scale(${scale})`, transformOrigin: 'top center' }}
-          className="h-full w-full pt-4"
+          className={`fixed right-5 bottom-5 z-20 flex flex-col gap-2 transition-all duration-300 ${
+            hudVisible ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-6 opacity-0'
+          }`}
         >
-          {body}
+          <button
+            type="button"
+            onClick={() => setPos((prev) => ({ ...prev, y: Math.min(40, prev.y + 180) }))}
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#4c1d95] bg-[#1b152d]/90 text-[#f5d0fe] shadow-lg backdrop-blur transition hover:bg-[#7c3aed] hover:text-white"
+            title="Subir"
+          >
+            <ChevronUp className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setPos((prev) => ({ ...prev, y: prev.y - 180 }))}
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#4c1d95] bg-[#1b152d]/90 text-[#f5d0fe] shadow-lg backdrop-blur transition hover:bg-[#7c3aed] hover:text-white"
+            title="Bajar"
+          >
+            <ChevronDown className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Lienzo vectorial nítido (sin escalado CSS borroso) */}
+        <div
+          style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
+          className="h-[180vh] w-full transition-transform duration-75"
+        >
+          {pdfUrl ? (
+            <iframe
+              key={`${pdfUrl}-${zoomPct}`}
+              src={`${encodeURI(pdfUrl)}#toolbar=0&navpanes=0&scrollbar=0&zoom=${zoomPct}`}
+              title={title}
+              className="pointer-events-none h-full w-full border-0 bg-[#12151c]"
+            />
+          ) : (
+            children
+          )}
         </div>
       </div>
     );
   }
 
   return (
-    <div onClick={() => setFull(true)} title="Haz clic para abrir en pantalla completa" className="cursor-pointer overflow-hidden rounded-xl border border-[#3b285c] bg-[#120f1d] transition hover:border-[#e879f9]">
-      {body}
+    <div
+      onClick={enterFullscreen}
+      title="Haz clic para abrir en pantalla completa"
+      className="cursor-pointer overflow-hidden rounded-xl border border-[#3b285c] bg-[#120f1d] transition hover:border-[#e879f9]"
+    >
+      {pdfUrl ? (
+        <iframe
+          src={`${encodeURI(pdfUrl)}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
+          title={title}
+          className="pointer-events-none h-[450px] w-full border-0 bg-[#12151c]"
+        />
+      ) : (
+        children
+      )}
     </div>
   );
 }
