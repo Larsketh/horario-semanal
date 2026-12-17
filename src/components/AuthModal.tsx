@@ -143,22 +143,14 @@ export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
                 type="text"
                 inputMode="numeric"
                 maxLength={6}
-                value={smsCode}
-                onChange={(e) => setSmsCode(e.target.value)}
-                placeholder="123456"
-                className="w-full rounded-lg border border-[#3b285c] bg-[#1b162b] px-3 py-2 text-center font-mono text-sm tracking-widest text-white outline-none focus:border-[#e879f9]"
+                className="w-full rounded-lg border border-[#3b285c] bg-[#1b162b] px-3 py-2 text-center font-mono text-sm tracking-widest text-white"
               />
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-lg bg-emerald-600 py-2 text-xs font-extrabold text-white hover:bg-emerald-500 disabled:opacity-60"
-              >
-                {loading ? 'Verificando...' : 'Confirmar código e iniciar sesión'}
+              <button type="submit" disabled={loading} className="w-full rounded-lg bg-emerald-600 py-2 text-xs font-extrabold text-white">
+                {loading ? 'Verificando...' : 'Confirmar código'}
               </button>
             </form>
           )}
         </div>
-
         <div id="recaptcha-sms-box" />
       </div>
     </div>
