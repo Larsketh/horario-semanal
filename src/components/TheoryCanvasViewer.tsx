@@ -7,14 +7,12 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [pan, setPan] = useState(false);
   const [hudVisible, setHudVisible] = useState(true);
-  const containerRef = useRef<HTMLDivElement | null>(null);
   const start = useRef({ x: 0, y: 0 });
   const hideTimer = useRef<number | null>(null);
 
   const revealHud = () => {
     setHudVisible(true);
-    document.body.style.overflow = prevOverflow;
-      if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
     hideTimer.current = window.setTimeout(() => setHudVisible(false), 2500);
   };
 
@@ -52,9 +50,9 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
         e.stopPropagation();
         exitFullscreen();
       } else if (e.key === 'ArrowDown') {
-        setPos((prev) => ({ ...prev, y: prev.y - 120 }));
+        setPos((prev) => ({ ...prev, y: prev.y - 140 }));
       } else if (e.key === 'ArrowUp') {
-        setPos((prev) => ({ ...prev, y: Math.min(0, prev.y + 120) }));
+        setPos((prev) => ({ ...prev, y: Math.min(40, prev.y + 140) }));
       }
     };
 
@@ -69,17 +67,17 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     window.addEventListener('keydown', onKey, true);
     document.addEventListener('fullscreenchange', onFsChange);
     return () => {
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKey, true);
       document.removeEventListener('fullscreenchange', onFsChange);
-      document.body.style.overflow = prevOverflow;
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
     };
   }, [full]);
 
   if (full) {
+    const dynamicHeight = `${Math.max(110, Math.round(zoomPct * 1.4))}vh`;
     return (
       <div
-        ref={containerRef}
         onContextMenu={(e) => e.preventDefault()}
         onWheel={(e) => {
           revealHud();
@@ -88,7 +86,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
             const step = e.deltaY < 0 ? 10 : -10;
             setZoomPct((z) => Math.min(300, Math.max(30, z + step)));
           } else {
-            setPos((prev) => ({ ...prev, y: Math.min(80, prev.y - e.deltaY * 0.9) }));
+            setPos((prev) => ({ ...prev, y: Math.min(60, prev.y - e.deltaY * 0.9) }));
           }
         }}
         onMouseDown={(e) => {
@@ -107,7 +105,6 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
         onMouseLeave={() => setPan(false)}
         className={`fixed inset-0 z-[9999] overflow-hidden bg-[#0b0914] text-white select-none ${pan ? 'cursor-grabbing' : 'cursor-grab'}`}
       >
-        {/* Barra superior auto-ocultable */}
         <div
           className={`fixed top-0 right-0 left-0 z-20 flex items-center justify-between border-b border-[#2e2447]/80 bg-[#141122]/90 px-5 py-2.5 text-xs backdrop-blur-md transition-all duration-300 ${
             hudVisible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-full opacity-0'
@@ -157,7 +154,6 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
           </div>
         </div>
 
-        {/* Flechas flotantes en la esquina inferior derecha que también se ocultan juntas */}
         <div
           className={`fixed right-5 bottom-5 z-20 flex flex-col gap-2 transition-all duration-300 ${
             hudVisible ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-6 opacity-0'
@@ -181,10 +177,9 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
           </button>
         </div>
 
-        {/* Lienzo vectorial nítido (sin escalado CSS borroso) */}
         <div
-          
-          style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, height: `${Math.max(100, Math.round(zoomPct * 1.4))}vh` }} className="w-full transition-transform duration-75"
+          style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, height: dynamicHeight }}
+          className="w-full overflow-hidden transition-transform duration-75"
         >
           {pdfUrl ? (
             <iframe
@@ -219,6 +214,3 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     </div>
   );
 }
-
-
-
