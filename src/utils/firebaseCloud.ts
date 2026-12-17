@@ -1,6 +1,8 @@
 ﻿import { initializeApp } from 'firebase/app';
 import {
+  browserLocalPersistence,
   getAuth,
+  setPersistence,
   GoogleAuthProvider,
   RecaptchaVerifier,
   signInWithPhoneNumber,
@@ -22,6 +24,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+void setPersistence(auth, browserLocalPersistence);
 export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -148,3 +151,4 @@ export async function loadUserPhoneProfile(uid: string): Promise<string> {
     return window.localStorage.getItem('linked_phone_v1') || '';
   }
 }
+
