@@ -124,3 +124,27 @@ export async function syncSingleKeyToCloud(key: string, value: unknown): Promise
 
 
 
+
+
+export async function saveUserPhoneProfile(phoneNumber: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) return;
+  const clean = phoneNumber.trim();
+  await setDoc(
+    doc(db, 'horario_users', user.uid),
+    { linkedPhone: clean, updatedAt: Date.now() },
+    { merge: true },
+  );
+  window.localStorage.setItem('linked_phone_v1', clean);
+}
+
+export async function loadUserPhoneProfile(uid: string): Promise<string> {
+  try {
+    const snap = await getDoc(doc(db, 'horario_users', uid));
+    const phone = (snap.data()?.linkedPhone as string) || '';
+    if (phone) window.localStorage.setItem('linked_phone_v1', phone);
+    return phone;
+  } catch {
+    return window.localStorage.getItem('linked_phone_v1') || '';
+  }
+}

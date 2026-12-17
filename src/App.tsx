@@ -439,14 +439,14 @@ export default function App() {
             )}
 
             {cloudUser ? (
-              <div className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-bold text-emerald-200">
+              <div onClick={() => setShowAuthModal(true)} title="Haz clic para asociar o editar tu número de celular" className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-bold text-emerald-200 hover:border-emerald-400">
                 <Cloud className="h-3.5 w-3.5 text-emerald-400" />
                 <span className="max-w-[130px] truncate">
                   {cloudUser.email || cloudUser.phoneNumber || 'Cuenta activa'}
                 </span>
                 <button
                   type="button"
-                  onClick={async () => {
+                  onClick={async (e) => { e.stopPropagation();
                     await logoutCloud();
                     for (const k of STORAGE_KEYS) window.localStorage.removeItem(k);
                     reloadAllFromStorage();
@@ -751,5 +751,6 @@ export default function App() {
       )}    </div>
   );
 }
+
 
 

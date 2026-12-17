@@ -1,7 +1,6 @@
 ﻿import { useState } from 'react';
-import type { ConfirmationResult } from 'firebase/auth';
-import { Phone, ShieldCheck, X } from 'lucide-react';
-import { loginWithGoogle, sendPhoneSmsCode } from '../utils/firebaseCloud';
+import { Phone, ShieldCheck, CheckCircle2, X } from 'lucide-react';
+import { auth, loginWithGoogle, saveUserPhoneProfile } from '../utils/firebaseCloud';
 
 interface AuthModalProps {
   onClose: () => void;
@@ -11,10 +10,10 @@ interface AuthModalProps {
 export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showPhone, setShowPhone] = useState(false);
-  const [phoneInput, setPhoneInput] = useState('+51 ');
-  const [smsCode, setSmsCode] = useState('');
-  const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
+  const [phone, setPhone] = useState(() => window.localStorage.getItem('linked_phone_v1') || '+51 ');
+  const [savedPhone, setSavedPhone] = useState(false);
+
+  const user = auth.currentUser;
 
   const handleGoogle = async () => {
     setError(null);
@@ -30,37 +29,22 @@ export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
     }
   };
 
-  const handleSendSms = async (e: React.FormEvent) => {
+  const handleSavePhone = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const cleaned = phoneInput.replace(/\s+/g, '');
-    const formatted = cleaned.startsWith('+') ? cleaned : `+51${cleaned}`;
-    if (formatted.length < 10) {
-      setError('Ingresa un número válido (ej: +51 987654321).');
+    const clean = phone.replace(/\s+/g, '');
+    if (clean.length < 9) {
+      setError('Ingresa un número de celular válido (ej: +51 987654321).');
       return;
     }
     setLoading(true);
     try {
-      const conf = await sendPhoneSmsCode(formatted, 'recaptcha-sms-box');
-      setConfirmation(conf);
-    } catch (err: any) {
-      setError(err?.message || 'No se pudo enviar el código SMS.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifySms = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!confirmation) return;
-    setError(null);
-    setLoading(true);
-    try {
-      await confirmation.confirm(smsCode.trim());
+      await saveUserPhoneProfile(phone.trim());
+      setSavedPhone(true);
       onSuccess();
-      onClose();
+      window.setTimeout(() => onClose(), 900);
     } catch {
-      setError('Código incorrecto o vencido. Intenta de nuevo.');
+      setError('No se pudo guardar el número en tu cuenta.');
     } finally {
       setLoading(false);
     }
@@ -72,20 +56,14 @@ export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
         <div className="flex items-center justify-between border-b border-[#2c263d] pb-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-[#e879f9]" />
-            <h2 className="text-base font-extrabold">Guardar progreso en la nube</h2>
+            <h2 className="text-base font-extrabold">
+              {user ? 'Tu cuenta y número asociado' : 'Guardar progreso en la nube'}
+            </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1 text-[#a19bb5] hover:bg-[#252036] hover:text-white"
-          >
+          <button type="button" onClick={onClose} className="rounded-lg p-1 text-[#a19bb5] hover:bg-[#252036] hover:text-white">
             <X className="h-4 w-4" />
           </button>
         </div>
-
-        <p className="mt-3 text-xs leading-relaxed text-[#c4b5fd]">
-          Inicia sesión con tu correo o celular sin crear contraseñas. Tu progreso es único y se sincroniza automáticamente en cualquier dispositivo.
-        </p>
 
         {error && (
           <div className="mt-3 rounded-xl border border-rose-500/40 bg-rose-950/50 px-3 py-2 text-xs text-rose-200">
@@ -93,65 +71,58 @@ export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
           </div>
         )}
 
-        <div className="mt-4 space-y-2.5">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={handleGoogle}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-gray-900 shadow transition hover:bg-gray-100 disabled:opacity-60"
-          >
-            <span className="text-base font-black text-[#4285F4]">G</span>
-            <span>{loading && !showPhone ? 'Conectando...' : 'Continuar con Google'}</span>
-          </button>
-
-          {!showPhone ? (
+        {!user ? (
+          <div className="mt-4 space-y-3">
+            <p className="text-xs leading-relaxed text-[#c4b5fd]">
+              Inicia sesión con tu correo de Google en 1 clic (sin contraseñas). Tu progreso es único y se guarda automáticamente para siempre.
+            </p>
             <button
               type="button"
               disabled={loading}
-              onClick={() => setShowPhone(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#3b285c] bg-[#1e1830] px-4 py-2.5 text-xs font-bold text-[#f5d0fe] transition hover:border-[#e879f9]"
+              onClick={handleGoogle}
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white px-4 py-3 text-xs font-extrabold text-gray-900 shadow transition hover:bg-gray-100 disabled:opacity-60"
             >
-              <Phone className="h-4 w-4 text-[#c084fc]" />
-              <span>Continuar con Número de Celular (SMS)</span>
+              <span className="text-base font-black text-[#4285F4]">G</span>
+              <span>{loading ? 'Conectando...' : 'Continuar con Google'}</span>
             </button>
-          ) : !confirmation ? (
-            <form onSubmit={handleSendSms} className="space-y-2 rounded-xl border border-[#352754] bg-[#120f1d] p-3">
-              <label className="block text-[11px] font-bold text-[#c4b5fd]">
-                Número de celular (incluye +51 para Perú):
+          </div>
+        ) : (
+          <form onSubmit={handleSavePhone} className="mt-4 space-y-3">
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-3 text-xs">
+              <p className="font-bold text-emerald-300">✅ Correo conectado:</p>
+              <p className="mt-0.5 font-mono text-white">{user.email}</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-1.5 text-xs font-bold text-[#f5d0fe]">
+                <Phone className="h-3.5 w-3.5 text-[#e879f9]" />
+                <span>Asociar número de celular a este correo:</span>
               </label>
               <input
                 type="tel"
-                value={phoneInput}
-                onChange={(e) => setPhoneInput(e.target.value)}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
                 placeholder="+51 987654321"
-                className="w-full rounded-lg border border-[#3b285c] bg-[#1b162b] px-3 py-2 text-xs text-white outline-none focus:border-[#e879f9]"
+                className="w-full rounded-xl border border-[#3b285c] bg-[#1b162b] px-3 py-2.5 text-xs text-white outline-none focus:border-[#e879f9]"
               />
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-lg bg-gradient-to-r from-[#9333ea] to-[#c026d3] py-2 text-xs font-extrabold text-white hover:brightness-110 disabled:opacity-60"
-              >
-                {loading ? 'Enviando SMS...' : 'Enviar código de verificación'}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleVerifySms} className="space-y-2 rounded-xl border border-[#352754] bg-[#120f1d] p-3">
-              <label className="block text-[11px] font-bold text-[#86efac]">
-                Ingresa el código de 6 dígitos enviado a tu celular:
-              </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                className="w-full rounded-lg border border-[#3b285c] bg-[#1b162b] px-3 py-2 text-center font-mono text-sm tracking-widest text-white"
-              />
-              <button type="submit" disabled={loading} className="w-full rounded-lg bg-emerald-600 py-2 text-xs font-extrabold text-white">
-                {loading ? 'Verificando...' : 'Confirmar código'}
-              </button>
-            </form>
-          )}
-        </div>
-        <div id="recaptcha-sms-box" />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#9333ea] to-[#c026d3] py-2.5 text-xs font-extrabold text-white hover:brightness-110 disabled:opacity-60"
+            >
+              {savedPhone ? (
+                <>
+                  <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+                  <span>¡Número asociado a tu correo!</span>
+                </>
+              ) : (
+                <span>{loading ? 'Guardando...' : 'Guardar número en mi cuenta'}</span>
+              )}
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );
