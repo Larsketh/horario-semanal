@@ -211,7 +211,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
         <iframe
           src={`${encodeURI(pdfUrl)}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
           title={title}
-          className="pointer-events-none h-[450px] w-full border-0 bg-[#12151c]"
+          className="pointer-events-none h-[450px] w-[calc(100%+20px)] max-w-none border-0 bg-[#12151c]"
         />
       ) : (
         children
@@ -219,5 +219,6 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     </div>
   );
 }
+
 
 
