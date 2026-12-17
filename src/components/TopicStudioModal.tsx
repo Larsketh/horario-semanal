@@ -1,4 +1,6 @@
-﻿import { getVisualDiagramForStep } from '../utils/visualScienceHelper';
+﻿import { TheoryCanvasViewer } from './TheoryCanvasViewer';
+import { AVAILABLE_PDF_STEPS } from '../utils/pdfManifest';
+import { getVisualDiagramForStep } from '../utils/visualScienceHelper';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw, CheckCircle2, Sparkles } from 'lucide-react';
 import { TEMARIO_DATA } from '../utils/scheduleData';
@@ -790,67 +792,22 @@ export function TopicStudioModal({
       {/* TAB 1: ESTUDIAR */}
       {tab === 'estudiar' && (
         <div className="space-y-3 rounded-xl border border-[#2e2447] bg-[#14121e] p-4">
-          <div className="rounded-xl border border-[#352754] bg-[#191528] p-3.5">
-            <p className="text-xs font-extrabold text-[#38bdf8]">📖 ¿Qué es y por qué funciona?</p>
-            <p className="mt-1 text-sm leading-relaxed text-white">{lesson.summary}</p>
-          </div>
-
-                    {(() => {
-            const diag = getVisualDiagramForStep(step);
-            if (!diag) return null;
-            return (
-              <div className="rounded-xl border border-[#38bdf8]/40 bg-[#0c192c]/60 p-3.5">
-                <p className="mb-2 text-xs font-extrabold text-[#7dd3fc]">{diag.title}</p>
-                <div className="space-y-1.5">
-                  {diag.steps.map((st, idx) => (
-                    <div key={idx} className="flex flex-wrap items-center gap-2 rounded-lg bg-[#111827]/90 px-3 py-2 text-xs">
-                      <span className="font-mono font-extrabold text-[#fde047]">{st.left}</span>
-                      <span className="font-bold text-[#38bdf8]">{st.arrow}</span>
-                      <span className="font-mono font-extrabold text-[#86efac]">{st.right}</span>
-                      <span className="text-[#cbd5e1]">— {st.note}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })()}
-
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <div className="rounded-xl border border-[#22c55e]/40 bg-[#052e16]/35 p-3">
-              <p className="text-xs font-extrabold text-[#86efac]">🔒 Lo que es FIJO (nunca cambia)</p>
-              <p className="mt-1 text-xs leading-relaxed text-[#e2dff0]">{lesson.keyRule}</p>
-            </div>
-
-            <div className="rounded-xl border border-[#f59e0b]/40 bg-[#451a03]/35 p-3">
-              <p className="text-xs font-extrabold text-[#fcd34d]">🔄 Lo que SÍ CAMBIA</p>
-              <p className="mt-1 text-xs leading-relaxed text-[#e2dff0]">
-                {(lesson as any).whatChanges ?? 'Solo cambian las cantidades o los números del problema, pero la forma de resolverlo es siempre la misma.'}
+          <TheoryCanvasViewer
+            step={step}
+            title={stepMeta ? `#${step} · ${stepMeta.title}` : `Tema #${step}`}
+            pdfUrl={
+              AVAILABLE_PDF_STEPS.has(step) && stepMeta
+                ? `./pdfs/${step}. ${stepMeta.title.replace(/[:\\/*?"<>|]/g, '')}.pdf`
+                : undefined
+            }
+          >
+            <div className="rounded-xl border border-[#2c263d] bg-[#191528] p-6 text-center">
+              <p className="text-sm font-bold text-[#f5d0fe]">📄 Ficha PDF aún no subida para este tema (#{step})</p>
+              <p className="mt-1 text-xs text-[#a19bb5]">
+                Guarda el archivo como <strong className="text-white">{step}. {stepMeta?.title ?? `Tema ${step}`}.pdf</strong> y ejecuta <strong className="text-[#86efac]">/actualizar</strong> en tu consola.
               </p>
             </div>
-          </div>
-
-          <div>
-            <p className="mb-1.5 text-xs font-extrabold text-[#c4b5fd]">
-              🌍 Ejemplos fáciles paso a paso
-            </p>
-            <div className="space-y-1.5">
-              {lesson.examples.map((ex, i) => (
-                <div
-                  key={i}
-                  className="rounded-lg border border-[#2c2246] bg-[#191429] px-3 py-2 text-xs leading-relaxed text-[#f4f3f8]"
-                >
-                  • {ex}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[#a855f7]/40 bg-[#261c3d]/60 p-3">
-            <p className="text-xs font-extrabold text-[#f0abfc]">🚀 Otra forma de verlo (Te sirve para otros temas)</p>
-            <p className="mt-1 text-xs leading-relaxed text-[#f5d0fe]">
-              {(lesson as any).otherWay ?? 'Si dominas esta idea básica, podrás resolver ejercicios más grandes dividiéndolos en partes pequeñas iguales a esta.'}
-            </p>
-          </div>
+          </TheoryCanvasViewer>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
 
