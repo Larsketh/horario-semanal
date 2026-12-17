@@ -49,7 +49,7 @@ Get-ChildItem -Path $carpetaPdfs -Filter "*.pdf" | ForEach-Object {
 Set-Content -Path "$proyecto\src\utils\pdfManifest.ts" -Value "export const AVAILABLE_PDF_STEPS = new Set<number>([$($encontrados -join ', ')]);" -Encoding UTF8
 
 Set-Location $proyecto
-npm.cmd run build
+npm.cmd run build; if ($LASTEXITCODE -ne 0) { Write-Host "❌ ERROR AL COMPILAR. Revisa arriba." -ForegroundColor Red; return }
 Remove-Item "C:\Users\marvi\Desktop\horario semanal\*" -Recurse -Force -ErrorAction SilentlyContinue
 Copy-Item "dist\*" -Destination "C:\Users\marvi\Desktop\horario semanal" -Recurse -Force
 
@@ -116,7 +116,7 @@ Get-ChildItem -Path $carpetaPdfs -Filter "*.pdf" | ForEach-Object {
 Set-Content -Path "$proyecto\src\utils\pdfManifest.ts" -Value "export const AVAILABLE_PDF_STEPS = new Set<number>([$($encontrados -join ', ')]);" -Encoding UTF8
 
 Set-Location $proyecto
-npm.cmd run build
+npm.cmd run build; if ($LASTEXITCODE -ne 0) { Write-Host "❌ ERROR AL COMPILAR. Revisa arriba." -ForegroundColor Red; return }
 Remove-Item "C:\Users\marvi\Desktop\horario semanal\*" -Recurse -Force -ErrorAction SilentlyContinue
 Copy-Item "dist\*" -Destination "C:\Users\marvi\Desktop\horario semanal" -Recurse -Force
 
@@ -158,3 +158,4 @@ for ($i = 1; $i -le 18; $i++) {
     } catch {}
 }
 if (-not $listo) { Write-Host "⚠️ Tiempo de espera agotado, revisa tu web en unos segundos." -ForegroundColor Yellow }
+

@@ -1,5 +1,5 @@
 ﻿import { useEffect, useRef, useState } from 'react';
-import { Maximize2, Minimize2, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { Minimize2, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 
 export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; title: string; pdfUrl?: string; children?: React.ReactNode }) {
   const [full, setFull] = useState(false);
@@ -18,7 +18,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
   }, [full]);
 
   const body = pdfUrl ? (
-    <iframe src={`${encodeURI(pdfUrl)}#toolbar=0&navpanes=0`} title={title} className={`w-full rounded-xl border-0 bg-[#12151c] ${full ? 'h-[85vh]' : 'h-[400px]'}`} />
+    <iframe src={`${encodeURI(pdfUrl)}#toolbar=0&navpanes=0`} title={title} className={`w-full rounded-xl border-0 bg-[#12151c] ${full ? 'h-[85vh]' : 'h-[420px]'}`} />
   ) : children;
 
   if (full) {
@@ -50,12 +50,11 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
           </div>
         </div>
       </div>
+    );
+  }
+
   return (
-    <div
-      onClick={() => setFull(true)}
-      title="Haz clic para abrir en pantalla completa"
-      className="cursor-pointer overflow-hidden rounded-xl border border-[#3b285c] bg-[#120f1d] transition hover:border-[#e879f9]"
-    >
+    <div onClick={() => setFull(true)} title="Haz clic para abrir en pantalla completa" className="cursor-pointer overflow-hidden rounded-xl border border-[#3b285c] bg-[#120f1d] transition hover:border-[#e879f9]">
       <div className="pointer-events-none">{body}</div>
     </div>
   );
