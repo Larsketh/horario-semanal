@@ -45,8 +45,8 @@ export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
       setSavedPhone(true);
       onSuccess();
       window.setTimeout(() => onClose(), 900);
-    } catch {
-      setError('No se pudo guardar el número en tu cuenta.');
+    } catch (err: any) {
+      setError(err?.message || 'No se pudo guardar el número en tu cuenta.');
     } finally {
       setLoading(false);
     }
@@ -143,4 +143,5 @@ export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
     </div>
   );
 }
+
 
