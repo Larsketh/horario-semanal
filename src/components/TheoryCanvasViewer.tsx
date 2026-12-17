@@ -13,7 +13,8 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
 
   const revealHud = () => {
     setHudVisible(true);
-    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    document.body.style.overflow = prevOverflow;
+      if (hideTimer.current) window.clearTimeout(hideTimer.current);
     hideTimer.current = window.setTimeout(() => setHudVisible(false), 2500);
   };
 
@@ -41,6 +42,8 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
 
   useEffect(() => {
     if (!full) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     revealHud();
 
     const onKey = (e: KeyboardEvent) => {
@@ -68,6 +71,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     return () => {
       window.removeEventListener('keydown', onKey, true);
       document.removeEventListener('fullscreenchange', onFsChange);
+      document.body.style.overflow = prevOverflow;
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
     };
   }, [full]);
@@ -187,7 +191,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
               key={`${pdfUrl}-${zoomPct}`}
               src={`${encodeURI(pdfUrl)}#toolbar=0&navpanes=0&scrollbar=0&zoom=${zoomPct}`}
               title={title}
-              className="pointer-events-none h-full w-full border-0 bg-[#12151c]"
+              className="pointer-events-none h-full w-[calc(100%+20px)] max-w-none border-0 bg-[#12151c]"
             />
           ) : (
             children
@@ -215,4 +219,5 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     </div>
   );
 }
+
 
