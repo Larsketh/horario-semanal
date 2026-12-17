@@ -50,16 +50,13 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
           </div>
         </div>
       </div>
-    );
-  }
-
   return (
-    <div onClick={() => setFull(true)} className="group cursor-pointer rounded-xl border border-[#3b285c] bg-[#120f1d] p-3 transition hover:border-[#e879f9]">
-      <div className="mb-2 flex items-center justify-between text-xs">
-        <span className="font-bold text-[#c4b5fd]">📄 Ficha PDF (haz clic para pantalla completa)</span>
-        <span className="inline-flex items-center gap-1 rounded-lg bg-[#7c3aed]/30 px-2.5 py-1 font-extrabold text-[#f5d0fe] group-hover:bg-[#7c3aed] group-hover:text-white"><Maximize2 className="h-3.5 w-3.5" /><span>Pantalla completa</span></span>
-      </div>
-      {body}
+    <div
+      onClick={() => setFull(true)}
+      title="Haz clic para abrir en pantalla completa"
+      className="cursor-pointer overflow-hidden rounded-xl border border-[#3b285c] bg-[#120f1d] transition hover:border-[#e879f9]"
+    >
+      <div className="pointer-events-none">{body}</div>
     </div>
   );
 }
