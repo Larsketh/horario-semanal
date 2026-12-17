@@ -13,7 +13,7 @@ import { doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCCsmCBWGw1nhAWn10X8OFrmxqXMSUjSNY',
-  authDomain: 'https://firebaseapp.com',
+  authDomain: 'horario-semanal-1a778.firebaseapp.com',
   projectId: 'horario-semanal-1a778',
   storageBucket: 'horario-semanal-1a778.firebasestorage.app',
   messagingSenderId: '149987565098',
@@ -121,5 +121,6 @@ export async function syncSingleKeyToCloud(key: string, value: unknown): Promise
     console.warn('Error sincronizando clave en Firestore:', err);
   }
 }
+
 
 
