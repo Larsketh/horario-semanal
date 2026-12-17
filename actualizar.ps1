@@ -59,7 +59,7 @@ git push
 
 Write-Host "⏳ Verificando publicacion en GitHub Pages..." -ForegroundColor Yellow
 Start-Sleep -Seconds 6
-$apiUrl = ("https://github.com" + "Larsketh/horario-semanal/actions/runs?per_page=1")
+$apiUrl = "https://github.com"
 for ($i = 1; $i -le 18; $i++) {
     try {
         $res = Invoke-RestMethod -Uri $apiUrl -Headers @{ "User-Agent" = "PowerShell" }
@@ -75,4 +75,5 @@ for ($i = 1; $i -le 18; $i++) {
     } catch {}
     Start-Sleep -Seconds 5
 }
+
 
