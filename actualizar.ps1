@@ -40,3 +40,23 @@ git add .
 git commit -m "/actualizar: $($encontrados.Count) fichas PDF organizadas y publicadas"
 git push
 Write-Host "`n🚀 ¡/actualizar COMPLETADO! $($encontrados.Count) PDFs ordenados y publicados en GitHub Pages." -ForegroundColor Cyan
+
+
+Write-Host "⏳ Verificando despliegue en GitHub Pages..." -ForegroundColor Yellow
+Start-Sleep -Seconds 6
+$apiUrl = "https://github.com"
+for ($i = 1; $i -le 18; $i++) {
+    try {
+        $res = Invoke-RestMethod -Uri $apiUrl -Headers @{ "User-Agent" = "PowerShell" }
+        $run = $res.workflow_runs[0]
+        if ($run.status -eq "completed") {
+            if ($run.conclusion -eq "success") {
+                Write-Host "✅ ¡WEB ACTUALIZADA EXITOSAMENTE! Ya esta en vivo en https://github.io" -ForegroundColor Green
+            } else {
+                Write-Host "❌ ERROR AL PUBLICAR EN GITHUB: Estado '$($run.conclusion)'. Revisa el detalle en: $($run.html_url)" -ForegroundColor Red
+            }
+            break
+        }
+    } catch {}
+    Start-Sleep -Seconds 5
+}
