@@ -83,8 +83,8 @@ export function getAllTemarioStepsFlat(): TemarioFlatStep[] {
 
 const FLAT_STEPS = getAllTemarioStepsFlat();
 const STEP_BY_NUM = new Map<number, TemarioFlatStep>(FLAT_STEPS.map((s) => [s.step, s]));
-const STEM_STEPS = FLAT_STEPS.filter((s) => s.step >= 1 && s.step <= 279);
-const HUMANITIES_STEPS = FLAT_STEPS.filter((s) => s.step >= 280 && s.step <= 350);
+const STEM_STEPS = FLAT_STEPS.filter((s) => s.step >= 1 && s.step <= 322);
+const HUMANITIES_STEPS = FLAT_STEPS.filter((s) => s.step >= 323);
 
 export const TOTAL_SCHEDULE_WEEKS = Math.max(
   Math.ceil(STEM_STEPS.length / 5),
@@ -208,7 +208,7 @@ export interface CourseWeekJump {
 export function getCourseWeekJumps(): CourseWeekJump[] {
   return TEMARIO_DATA.map((course) => {
     const firstStep = course.sections[0]?.items[0]?.step ?? 1;
-    const isHum = firstStep >= 280;
+    const isHum = firstStep >= 323;
     const list = isHum ? HUMANITIES_STEPS : STEM_STEPS;
     const idx = Math.max(
       0,
@@ -444,8 +444,8 @@ export function getNextPendingStepAfter(
   track: 'stem' | 'humanities' | 'practice',
   temarioMap: Record<string, number>,
 ): TemarioFlatStep | null {
-  const min = track === 'humanities' ? 280 : 1;
-  const max = track === 'humanities' ? 350 : 279;
+  const min = track === 'humanities' ? 323 : 1;
+  const max = track === 'humanities' ? 419 : 322;
 
   for (const s of FLAT_STEPS) {
     if (s.step > currentStepNum && s.step >= min && s.step <= max && !temarioMap[`step_${s.step}`]) {
@@ -464,3 +464,4 @@ export function getNextPendingStepAfter(
   }
   return null;
 }
+
