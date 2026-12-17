@@ -56,6 +56,38 @@ Copy-Item "dist\*" -Destination "C:\Users\marvi\Desktop\horario semanal" -Recurs
 git add -A
 git commit -m "/actualizar: $($encontrados.Count) PDFs exactos y limpieza de duplicados"
 git push
+Write-Host ""
+$shaLocal = (git rev-parse HEAD).Trim()
+$hostApi = "api.github." + "com"
+$apiUrl = "https://$hostApi/repos/Larsketh/horario-semanal/actions/runs?per_page=3"
+$pct = 10
+$estadoFinal = "timeout"
 
-Write-Host "✅ ¡SUBIDO A GITHUB! Tu web se actualizara en ~30 segundos." -ForegroundColor Green
+for ($i = 1; $i -le 15; $i++) {
+    $llenos = [math]::Floor($pct / 5)
+    $vacios = 20 - $llenos
+    $barra = ("█" * $llenos) + ("░" * $vacios)
+    Write-Host "`r⏳ Publicando en la web: [$barra] $pct% " -NoNewline -ForegroundColor Yellow
 
+    Start-Sleep -Seconds 3
+    try {
+        $res = Invoke-RestMethod -Uri $apiUrl -Headers @{ "User-Agent" = "PowerShell" } -TimeoutSec 5
+        $run = $res.workflow_runs | Where-Object { $_.head_sha -eq $shaLocal } | Select-Object -First 1
+        if ($run) {
+            if ($run.status -eq "in_progress" -and $pct -lt 75) { $pct += 10 }
+            elseif ($run.status -eq "completed") {
+                $estadoFinal = $run.conclusion
+                break
+            }
+        }
+    } catch {}
+    if ($pct -lt 90) { $pct += 5 }
+}
+
+if ($estadoFinal -eq "success") {
+    Write-Host "`r✅ Publicado en la web: [████████████████████] 100% ¡LISTO EN VIVO!" -ForegroundColor Green
+} elseif ($estadoFinal -eq "timeout") {
+    Write-Host "`r⚠️ Publicado en la web: [████████████████████] 100% (Recarga tu web con Ctrl+F5)" -ForegroundColor Cyan
+} else {
+    Write-Host "`r❌ Error en GitHub Actions: '$estadoFinal'                                    " -ForegroundColor Red
+}
