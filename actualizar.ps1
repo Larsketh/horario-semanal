@@ -16,18 +16,33 @@ $rutasBusqueda = @("$env:USERPROFILE\Downloads", "$env:USERPROFILE\Desktop", $ca
 $todosPdfs = Get-ChildItem -Path $rutasBusqueda -Filter "*.pdf" -Recurse -ErrorAction SilentlyContinue
 
 $encontrados = @()
+$archivosValidos = @()
+
 foreach ($tema in $jsonTemas) {
     $normTema = Normalizar-Texto $tema.title
+    $nombreExacto = "$($tema.step). $($tema.title -replace '[:\\/*?""<>|]', '').pdf"
+    $destinoFile = "$carpetaPdfs\$nombreExacto"
+
     $match = $todosPdfs | Where-Object {
         $normFile = Normalizar-Texto $_.BaseName
         ($normFile -eq $normTema) -or ($normFile.Contains($normTema) -and $normTema.Length -ge 8)
     } | Select-Object -First 1
 
     if ($match) {
-        $destinoFile = "$carpetaPdfs\$($tema.step).pdf"
-        if ($match.FullName -ne $destinoFile) { Copy-Item -Path $match.FullName -Destination $destinoFile -Force }
+        if ($match.FullName -ne $destinoFile) {
+            Copy-Item -Path $match.FullName -Destination $destinoFile -Force
+        }
         $encontrados += $tema.step
-        Write-Host "  [✔] #$($tema.step) -> $($tema.title)" -ForegroundColor Green
+        $archivosValidos += $nombreExacto
+        Write-Host "  [✔] $nombreExacto" -ForegroundColor Green
+    }
+}
+
+# Elimina cualquier PDF suelto (como 1.pdf) o duplicado que no tenga el nombre exacto oficial
+Get-ChildItem -Path $carpetaPdfs -Filter "*.pdf" | ForEach-Object {
+    if ($archivosValidos -notcontains $_.Name) {
+        Remove-Item $_.FullName -Force
+        Write-Host "  [🗑️] Eliminado duplicado/sobrante: $($_.Name)" -ForegroundColor Yellow
     }
 }
 
@@ -35,16 +50,16 @@ Set-Content -Path "$proyecto\src\utils\pdfManifest.ts" -Value "export const AVAI
 
 Set-Location $proyecto
 npm.cmd run build
+Remove-Item "C:\Users\marvi\Desktop\horario semanal\*" -Recurse -Force -ErrorAction SilentlyContinue
 Copy-Item "dist\*" -Destination "C:\Users\marvi\Desktop\horario semanal" -Recurse -Force
-git add .
-git commit -m "/actualizar: $($encontrados.Count) fichas PDF organizadas y publicadas"
+
+git add -A
+git commit -m "/actualizar: $($encontrados.Count) PDFs exactos y limpieza de duplicados"
 git push
-Write-Host "`n🚀 ¡/actualizar COMPLETADO! $($encontrados.Count) PDFs ordenados y publicados en GitHub Pages." -ForegroundColor Cyan
 
-
-Write-Host "⏳ Verificando despliegue en GitHub Pages..." -ForegroundColor Yellow
+Write-Host "⏳ Verificando publicacion en GitHub Pages..." -ForegroundColor Yellow
 Start-Sleep -Seconds 6
-$apiUrl = ("https://github.com" + "Larsketh/horario-semanal/actions/runs?per_page=1")
+$apiUrl = "https://github.com"
 for ($i = 1; $i -le 18; $i++) {
     try {
         $res = Invoke-RestMethod -Uri $apiUrl -Headers @{ "User-Agent" = "PowerShell" }
@@ -53,32 +68,10 @@ for ($i = 1; $i -le 18; $i++) {
             if ($run.conclusion -eq "success") {
                 Write-Host "✅ ¡WEB ACTUALIZADA EXITOSAMENTE! Ya esta en vivo en https://github.io" -ForegroundColor Green
             } else {
-                Write-Host "❌ ERROR AL PUBLICAR EN GITHUB: Estado '$($run.conclusion)'. Revisa el detalle en: $($run.html_url)" -ForegroundColor Red
+                Write-Host "❌ ERROR AL PUBLICAR EN GITHUB: Estado '$($run.conclusion)'. Revisa: $($run.html_url)" -ForegroundColor Red
             }
             break
         }
     } catch {}
     Start-Sleep -Seconds 5
 }
-
-
-Write-Host "⏳ Verificando despliegue en GitHub Pages..." -ForegroundColor Yellow
-Start-Sleep -Seconds 6
-$apiUrl = ("https://github.com" + "Larsketh/horario-semanal/actions/runs?per_page=1")
-for ($i = 1; $i -le 18; $i++) {
-    try {
-        $res = Invoke-RestMethod -Uri $apiUrl -Headers @{ "User-Agent" = "PowerShell" }
-        $run = $res.workflow_runs[0]
-        if ($run.status -eq "completed") {
-            if ($run.conclusion -eq "success") {
-                Write-Host "✅ ¡WEB ACTUALIZADA EXITOSAMENTE! Ya esta en vivo en https://github.io" -ForegroundColor Green
-            } else {
-                Write-Host "❌ ERROR AL PUBLICAR EN GITHUB: Estado '$($run.conclusion)'. Revisa el detalle en: $($run.html_url)" -ForegroundColor Red
-            }
-            break
-        }
-    } catch {}
-    Start-Sleep -Seconds 5
-}
-
-
