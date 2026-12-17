@@ -44,7 +44,7 @@ Write-Host "`n🚀 ¡/actualizar COMPLETADO! $($encontrados.Count) PDFs ordenado
 
 Write-Host "⏳ Verificando despliegue en GitHub Pages..." -ForegroundColor Yellow
 Start-Sleep -Seconds 6
-$apiUrl = "https://github.com"
+$apiUrl = ("https://github.com" + "Larsketh/horario-semanal/actions/runs?per_page=1")
 for ($i = 1; $i -le 18; $i++) {
     try {
         $res = Invoke-RestMethod -Uri $apiUrl -Headers @{ "User-Agent" = "PowerShell" }
@@ -64,7 +64,7 @@ for ($i = 1; $i -le 18; $i++) {
 
 Write-Host "⏳ Verificando despliegue en GitHub Pages..." -ForegroundColor Yellow
 Start-Sleep -Seconds 6
-$apiUrl = "https://github.com"
+$apiUrl = ("https://github.com" + "Larsketh/horario-semanal/actions/runs?per_page=1")
 for ($i = 1; $i -le 18; $i++) {
     try {
         $res = Invoke-RestMethod -Uri $apiUrl -Headers @{ "User-Agent" = "PowerShell" }
@@ -80,4 +80,5 @@ for ($i = 1; $i -le 18; $i++) {
     } catch {}
     Start-Sleep -Seconds 5
 }
+
 
