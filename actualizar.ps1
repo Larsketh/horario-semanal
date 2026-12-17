@@ -58,3 +58,4 @@ git commit -m "/actualizar: $($encontrados.Count) PDFs exactos y limpieza de dup
 git push
 
 Write-Host "✅ ¡SUBIDO A GITHUB! Tu web se actualizara en ~30 segundos." -ForegroundColor Green
+
