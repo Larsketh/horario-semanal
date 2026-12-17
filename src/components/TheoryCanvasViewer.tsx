@@ -81,8 +81,8 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
           revealHud();
           if (e.ctrlKey || e.metaKey) {
             e.preventDefault();
-            const step = e.deltaY < 0 ? 15 : -15;
-            setZoomPct((z) => Math.min(300, Math.max(70, z + step)));
+            const step = e.deltaY < 0 ? 10 : -10;
+            setZoomPct((z) => Math.min(300, Math.max(30, z + step)));
           } else {
             setPos((prev) => ({ ...prev, y: Math.min(80, prev.y - e.deltaY * 0.9) }));
           }
@@ -119,7 +119,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setZoomPct((z) => Math.max(70, z - 15))}
+              onClick={() => setZoomPct((z) => Math.max(30, z - 10))}
               className="rounded-lg border border-[#3b285c] bg-[#1e1830] p-1.5 text-[#f5d0fe] hover:bg-[#7c3aed]"
               title="Alejar"
             >
@@ -128,7 +128,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
             <span className="w-12 text-center font-mono font-bold text-[#c4b5fd]">{zoomPct}%</span>
             <button
               type="button"
-              onClick={() => setZoomPct((z) => Math.min(300, z + 15))}
+              onClick={() => setZoomPct((z) => Math.min(300, z + 10))}
               className="rounded-lg border border-[#3b285c] bg-[#1e1830] p-1.5 text-[#f5d0fe] hover:bg-[#7c3aed]"
               title="Acercar"
             >
@@ -179,8 +179,8 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
 
         {/* Lienzo vectorial nítido (sin escalado CSS borroso) */}
         <div
-          style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
-          className="h-[180vh] w-full transition-transform duration-75"
+          
+          style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, height: `${Math.max(100, Math.round(zoomPct * 1.4))}vh` }} className="w-full transition-transform duration-75"
         >
           {pdfUrl ? (
             <iframe
@@ -215,3 +215,4 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     </div>
   );
 }
+
