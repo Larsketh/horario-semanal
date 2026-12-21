@@ -1,1 +1,1 @@
-﻿export const AVAILABLE_PDF_STEPS = new Set<number>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+﻿export const AVAILABLE_PDF_STEPS = new Set<number>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 17, 20, 25, 27, 29, 30, 32, 34, 36, 45, 48, 49, 50, 51, 52, 53, 58, 59, 60, 62, 64, 67, 71, 72, 77, 80, 81, 83, 85, 88, 90, 92, 93]);
