@@ -256,7 +256,7 @@ export default function App() {
       setModal({
         kind: 'topic',
         step: fallbackStep,
-        initialTab: 'estudiar',
+        initialTab: startMin === 480 ? 'estudiar' : startMin === 545 ? 'practicar' : 'minijuegos',
         slotMeta: { dayName, timeLabel, slotKey },
       });
     },
@@ -813,6 +813,7 @@ export default function App() {
       )}    </div>
   );
 }
+
 
 
 
