@@ -120,11 +120,11 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     endMin: 1020,
     label: '4:15 – 5:00 PM',
     cells: [
-      cell('study', '🧠', 'Suma Mental', 'Aritmética · 2, 3, 4 cifras y listas'),
-      cell('study', '🔁', 'Práctica Martes', 'Negativos + Adjetivo'),
-      cell('study', '🔁', 'Práctica Miércoles', 'Fracciones + Oración'),
-      cell('study', '🔁', 'Práctica Jueves', 'Hallar X + Lectura'),
-      cell('free', '🎉', 'Tarde Libre', 'Premio semanal'),
+      cell('study', '🔁', 'Práctica sin ver (Ctrl)', 'Repaso y juegos del tema de hoy'),
+      cell('study', '🔁', 'Práctica sin ver (Ctrl)', 'Repaso y juegos del tema de hoy'),
+      cell('study', '🔁', 'Práctica sin ver (Ctrl)', 'Repaso y juegos del tema de hoy'),
+      cell('study', '🔁', 'Práctica sin ver (Ctrl)', 'Repaso y juegos del tema de hoy'),
+      cell('study', '🔁', 'Práctica sin ver (Ctrl)', 'Repaso y juegos del tema de hoy'),
       cell('clean', '🧹', 'Limpieza Profunda*', '4:30–6:00 (Ya bajó sol)'),
       cell('clean', '🛏️', 'Poner Sábanas', '4:30–5:30 + Orden cuarto'),
     ],
@@ -589,3 +589,4 @@ export function getMorningProgressSummary(st: StudyProgressState): {
   const total = steps.length;
   return { done, total, pct: Math.round((done / total) * 100) };
 }
+
