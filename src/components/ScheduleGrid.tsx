@@ -129,7 +129,7 @@ export function ScheduleGrid({
                         ariaTitle = `3 · Minijuegos y Reto ${nums}: ${subTitle}`;
                       } else if (slot.primaryStep) {
                         const ps = slot.primaryStep;
-                        kicker = `${ps.emoji} #${ps.step} · ${slot.mode === 'manual' ? 'Fijado' : (row.startMin === 480 ? '1 · Teoría y Lógica' : row.startMin === 545 ? '2 · Memoria Sin Ver (Ctrl)' : '3 · Minijuegos y Reto')}${slot.isCompleted ? ' · ✔' : ''}`;
+                        kicker = `${ps.emoji} #${ps.step} · ${(row.startMin === 480 ? '1 · Teoría y Lógica' : row.startMin === 545 ? '2 · Memoria Sin Ver (Ctrl)' : '3 · Minijuegos y Reto')}${slot.isCompleted ? ' · ✔' : ''}`;
                         mainTitle = ps.title;
                         subTitle = ps.stageName;
                         ariaTitle = `Paso ${ps.step}: ${ps.title}`;
@@ -235,6 +235,7 @@ export function ScheduleGrid({
     </div>
   );
 }
+
 
 
 
