@@ -534,7 +534,7 @@ export default function App() {
           </div>
         )}
 
-        <div className="mt-3.5 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+        <div className="mt-4 flex flex-col gap-3">
           <div className="flex-1">
             <div className="mb-1 flex items-center justify-between text-xs">
               <span className="font-bold text-[#e2dff0]">
@@ -542,7 +542,7 @@ export default function App() {
                   ? `Siguiente tema: #${activeStage.nextStep.step} ${activeStage.nextStep.title}`
                   : '¡Todos los temas aprobados!'}
               </span>
-              <span className="font-mono font-bold text-[#e879f9]">
+              <span className="shrink-0 whitespace-nowrap font-mono font-bold text-[#e879f9]">
                 {temarioSummary.done}/{temarioSummary.total} ({temarioSummary.pct}%)
               </span>
             </div>
@@ -805,6 +805,7 @@ export default function App() {
       )}    </div>
   );
 }
+
 
 
 
