@@ -423,7 +423,7 @@ export default function App() {
   return (
     <div className="mx-auto max-w-[1420px] px-3 py-4 sm:px-5 sm:py-5">
       <div className="mb-4 rounded-2xl border border-[#2c263d] bg-[#141220] p-4 shadow-lg sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252036] pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252036] pb-3.5 xl:flex-nowrap">
           <div>
             <h1 className="text-xl font-extrabold text-white sm:text-2xl">
               Horario Semanal
@@ -433,7 +433,7 @@ export default function App() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
             <button
               type="button"
               onClick={() => setModal({ kind: 'temario' })}
@@ -475,7 +475,7 @@ export default function App() {
             {cloudUser ? (
               <div onClick={() => setShowAuthModal(true)} title="Haz clic para asociar o editar tu número de celular" className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-bold text-emerald-200 hover:border-emerald-400">
                 <Cloud className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="max-w-[130px] truncate">
+                <span className="max-w-[105px] truncate">
                   {cloudUser.email || cloudUser.phoneNumber || 'Cuenta activa'}
                 </span>
                 <button
@@ -554,7 +554,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
             <button
               type="button"
               disabled={selectedWeekIdx <= 0}
@@ -805,6 +805,7 @@ export default function App() {
       )}    </div>
   );
 }
+
 
 
 
