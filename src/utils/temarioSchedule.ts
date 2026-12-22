@@ -299,7 +299,7 @@ export function resolveWeeklyTemarioSlots(
     }
 
     const daySeq = safeWeek * 5 + slot.colIdx - 1;
-    const offset = daySeq >= 0 ? Math.floor(daySeq / 3) : -1;
+    const offset = daySeq >= 0 ? daySeq : -1;
     const picked =
       offset >= 0
         ? slot.track === 'stem'
@@ -345,7 +345,7 @@ export function resolveWeeklyTemarioSlots(
 
     const morningStem = result[makeSlotKey(slot.colIdx, 480)]?.primaryStep ?? null;
     const morningHum = result[makeSlotKey(slot.colIdx, 545)]?.primaryStep ?? null;
-    const practiceSteps = [morningStem, morningHum].filter(
+    const practiceSteps = [morningStem].filter(
       (s): s is TemarioFlatStep => s !== null,
     );
 
@@ -467,6 +467,7 @@ export function getNextPendingStepAfter(
   }
   return null;
 }
+
 
 
 
