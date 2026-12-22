@@ -161,6 +161,26 @@ export default function App() {
     [temarioMap, pinMap, selectedWeekIdx],
   );
 
+  const maxUnlockedWeekIdx = useMemo(() => {
+    let unlocked = 0;
+    for (let w = 0; w < TOTAL_SCHEDULE_WEEKS - 1; w++) {
+      const slots = resolveWeeklyTemarioSlots(temarioMap, pinMap, w);
+      const steps = Array.from(new Set(Object.values(slots).map((s) => s.step)));
+      const allDone = steps.length === 0 || steps.every((st) => Boolean(temarioMap[`step_${st}`]));
+      if (allDone) {
+        unlocked = w + 1;
+      } else {
+        break;
+      }
+    }
+    return unlocked;
+  }, [temarioMap, pinMap]);
+
+  useEffect(() => {
+    if (selectedWeekIdx > maxUnlockedWeekIdx) {
+      setSelectedWeekIdx(maxUnlockedWeekIdx);
+    }
+  }, [selectedWeekIdx, maxUnlockedWeekIdx]);
   const activeStage = useMemo(() => getActiveStageSummary(temarioMap), [temarioMap]);
 
   const handleDownloadHtml = useCallback(() => {
@@ -524,29 +544,36 @@ export default function App() {
             <select
               aria-label="Seleccionar semana"
               value={selectedWeekIdx}
-              onChange={(e) => setSelectedWeekIdx(Number(e.target.value))}
+              onChange={(e) => {
+                const nextW = Number(e.target.value);
+                if (nextW <= maxUnlockedWeekIdx) setSelectedWeekIdx(nextW);
+              }}
               className="rounded-xl border border-[#3b285c] bg-[#1e1830] px-3 py-1.5 text-xs font-bold text-white"
             >
-              {allWeekSummaries.map((ws) => (
-                <option key={ws.weekIdx} value={ws.weekIdx}>
-                  Semana {ws.weekNumber} · {ws.dateRangeLabel}
-                </option>
-              ))}
+              {allWeekSummaries.map((ws) => {
+                const locked = ws.weekIdx > maxUnlockedWeekIdx;
+                return (
+                  <option key={ws.weekIdx} value={ws.weekIdx} disabled={locked}>
+                    {locked ? `🔒 Semana ${ws.weekNumber} · ${ws.dateRangeLabel}` : `Semana ${ws.weekNumber} · ${ws.dateRangeLabel}`}
+                  </option>
+                );
+              })}
             </select>
 
             <button
               type="button"
-              disabled={selectedWeekIdx >= TOTAL_SCHEDULE_WEEKS - 1}
-              onClick={() => setSelectedWeekIdx((w) => Math.min(TOTAL_SCHEDULE_WEEKS - 1, w + 1))}
+              disabled={selectedWeekIdx >= maxUnlockedWeekIdx}
+              onClick={() => setSelectedWeekIdx((w) => Math.min(maxUnlockedWeekIdx, w + 1))}
+              title={selectedWeekIdx >= maxUnlockedWeekIdx ? 'Aprueba todos los temas de esta semana para desbloquear la siguiente' : 'Ir a la siguiente semana'}
               className="rounded-xl border border-[#3b285c] bg-[#1e1830] px-2.5 py-1.5 text-xs font-bold text-[#f5d0fe] hover:border-[#e879f9] disabled:opacity-40"
             >
-              Siguiente →
+              {selectedWeekIdx >= maxUnlockedWeekIdx ? 'Siguiente 🔒' : 'Siguiente →'}
             </button>
 
             {selectedWeekIdx !== currentWeekIdx && (
               <button
                 type="button"
-                onClick={() => setSelectedWeekIdx(currentWeekIdx)}
+                onClick={() => setSelectedWeekIdx(Math.min(currentWeekIdx, maxUnlockedWeekIdx))}
                 className="rounded-xl bg-[#7c3aed] px-2.5 py-1.5 text-xs font-bold text-white"
               >
                 Hoy
@@ -564,11 +591,14 @@ export default function App() {
               className="rounded-xl border border-[#3b285c] bg-[#1e1830] px-2.5 py-1.5 text-xs font-bold text-[#c4b5fd]"
             >
               <option value="">Elegir curso...</option>
-              {courseJumps.map((cj) => (
-                <option key={cj.id} value={cj.startWeekIdx}>
-                  {cj.name}
-                </option>
-              ))}
+              {courseJumps.map((cj) => {
+                const locked = cj.startWeekIdx > maxUnlockedWeekIdx;
+                return (
+                  <option key={cj.id} value={cj.startWeekIdx} disabled={locked}>
+                    {locked ? `🔒 ${cj.name}` : cj.name}
+                  </option>
+                );
+              })}
             </select>
           </div>
         </div>
@@ -752,6 +782,7 @@ export default function App() {
       )}    </div>
   );
 }
+
 
 
 

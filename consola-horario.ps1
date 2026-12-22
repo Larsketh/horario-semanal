@@ -13,13 +13,13 @@ function Barra($pct, $msg) {
 function Registrar-Error($paso, $detalle) {
     $fecha = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
     Set-Content -Path $logFile -Value "[$fecha] ERROR EN $paso`:`n$detalle`n----------------------------------------`n" -Encoding UTF8
-    Write-Host "`n`n❌ Ocurrio un error en: $paso" -ForegroundColor Red
+    Write-Host "`n`nERROR EN: $paso" -ForegroundColor Red
     Start-Process notepad.exe $logFile
     Pause
 }
 
 function Actualizar-Semanal {
-    Write-Host "🚀 Ordenando PDFs y actualizando Horario Semanal...`n" -ForegroundColor Yellow
+    Write-Host "Ordenando PDFs y actualizando Horario Semanal...`n" -ForegroundColor Yellow
     Barra 25 "Ejecutando actualizar.ps1..."
     try {
         & "$proyecto\actualizar.ps1"
@@ -27,7 +27,7 @@ function Actualizar-Semanal {
             Registrar-Error "ACTUALIZAR PDFs" "Codigo de salida: $LASTEXITCODE"; return
         }
     } catch {
-        Registrar-Error "ACTUALIZAR PDFs" ($_ | Out-String); return
+        Registrar-Error "ACTUALIZAR PDFs" ($_.Exception.Message); return
     }
 
     Barra 65 "Verificando despliegue en GitHub Pages..."
@@ -40,59 +40,42 @@ function Actualizar-Semanal {
             if ($builds[0].status -eq "built") { break }
         } catch {}
     }
-    Barra 100 "¡Horario Semanal actualizado!"
-    Write-Host "`n`n✅ ¡PDFs ordenados y publicados en vivo!" -ForegroundColor Green
-    Write-Host "🌐 Enlace: $web`n" -ForegroundColor Cyan
-    Pause
-}
-
-function Exportar-Estilo {
-    $outFile = "$env:USERPROFILE\Desktop\plantilla-consola.txt"
-    Copy-Item "$env:USERPROFILE\Desktop\plantilla-consola.txt" $outFile -ErrorAction SilentlyContinue
-    Write-Host "`n✅ Plantilla lista en tu Escritorio: $outFile`n" -ForegroundColor Green
-    Start-Process notepad.exe $outFile
+    Barra 100 "Horario Semanal actualizado"
+    Write-Host "`n`nPDFs ordenados y publicados en vivo." -ForegroundColor Green
+    Write-Host "Enlace: $web`n" -ForegroundColor Cyan
     Pause
 }
 
 $opciones = @(
-    @{ txt = "🚀  /actualizar  -> Ordena PDFs y sube a la web con barra real"; act = "actualizar" },
-    @{ txt = "📊  /estado      -> Muestra cuantos PDFs tienes de los 419 temas"; act = "estado" },
-    @{ txt = "🌐  /web         -> Abre tu pagina web en vivo (GitHub Pages)"; act = "web" },
-    @{ txt = "🎨  /exportar    -> Exportar esta interfaz de consola para otro chat"; act = "exportar" },
-    @{ txt = "❌  /salir       -> Cierra la consola de Horario Semanal"; act = "salir" }
+    @{ txt = "/actualizar  -> Ordena PDFs y sube a la web con barra real"; act = "actualizar" },
+    @{ txt = "/estado      -> Muestra cuantos PDFs tienes de los 419 temas"; act = "estado" },
+    @{ txt = "/web         -> Abre tu pagina web en vivo (GitHub Pages)"; act = "web" },
+    @{ txt = "/salir       -> Cierra la consola de Horario Semanal"; act = "salir" }
 )
 
-$sel = 0
-[Console]::CursorVisible = $false
-
+$sel = 0; [Console]::CursorVisible = $false
 try {
     while ($true) {
         Clear-Host
         Write-Host "==========================================================" -ForegroundColor Green
-        Write-Host "   🎮 CONSOLA INTERACTIVA · HORARIO SEMANAL (EN VIVO)" -ForegroundColor Cyan
-        Write-Host "   (Usa flechas ↑ ↓ + Enter, o presiona del 1 al 5)" -ForegroundColor DarkGray
+        Write-Host "   CONSOLA INTERACTIVA · HORARIO SEMANAL (EN VIVO)" -ForegroundColor Cyan
+        Write-Host "   (Flechas ↑ ↓ + Enter | Teclas 1-4 | ESC para salir)" -ForegroundColor DarkGray
         Write-Host "==========================================================" -ForegroundColor Green
         Write-Host ""
-
         for ($i = 0; $i -lt $opciones.Count; $i++) {
             $num = $i + 1
-            if ($i -eq $sel) {
-                Write-Host "  ▶ [$num] $($opciones[$i].txt)  " -ForegroundColor Black -BackgroundColor Green
-            } else {
-                Write-Host "    [$num] $($opciones[$i].txt)" -ForegroundColor Gray
-            }
+            if ($i -eq $sel) { Write-Host "  > [$num] $($opciones[$i].txt)  " -ForegroundColor Black -BackgroundColor Green }
+            else { Write-Host "    [$num] $($opciones[$i].txt)" -ForegroundColor Gray }
         }
-
-        $key = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
-        if ($key.VirtualKeyCode -eq 38) { $sel = ($sel - 1 + $opciones.Count) % $opciones.Count }
-        elseif ($key.VirtualKeyCode -eq 40) { $sel = ($sel + 1) % $opciones.Count }
-        elseif ($key.Character -ge '1' -and $key.Character -le '5') { $sel = [int][string]$key.Character - 1; $ejecutar = $true }
-        elseif ($key.VirtualKeyCode -eq 13) { $ejecutar = $true }
-        else { $ejecutar = $false }
-
+        while ([Console]::KeyAvailable) { [void][Console]::ReadKey($true) }
+        $key = [Console]::ReadKey($true); $ejecutar = $false
+        if ($key.Key -eq 'UpArrow') { $sel = ($sel - 1 + $opciones.Count) % $opciones.Count }
+        elseif ($key.Key -eq 'DownArrow') { $sel = ($sel + 1) % $opciones.Count }
+        elseif ($key.KeyChar -ge '1' -and $key.KeyChar -le '4') { $sel = [int][string]$key.KeyChar - 1; $ejecutar = $true }
+        elseif ($key.Key -eq 'Enter') { $ejecutar = $true }
+        elseif ($key.Key -eq 'Escape') { $sel = $opciones.Count - 1; $ejecutar = $true }
         if ($ejecutar) {
-            [Console]::CursorVisible = $true
-            Clear-Host
+            [Console]::CursorVisible = $true; Clear-Host
             switch ($opciones[$sel].act) {
                 "actualizar" { Actualizar-Semanal }
                 "estado" {
@@ -100,17 +83,14 @@ try {
                     $pct = [math]::Round(($pdfs.Count / 419) * 100, 1)
                     $lleno = [math]::Min(20, [math]::Floor($pct / 5))
                     $bar = ("█" * $lleno) + ("░" * (20 - $lleno))
-                    Write-Host "📊 PROGRESO DE TEMAS CARGADOS" -ForegroundColor Cyan
+                    Write-Host "PROGRESO DE TEMAS CARGADOS" -ForegroundColor Cyan
                     Write-Host "  [$bar] $pct% ($($pdfs.Count) de 419 temas)`n" -ForegroundColor Green
                     Pause
                 }
-                "web"      { cmd.exe /c start "" "$web" }
-                "exportar" { Exportar-Estilo }
-                "salir"    { Set-Location "$env:USERPROFILE"; Clear-Host; return }
+                "web"   { cmd.exe /c start "" "$web" }
+                "salir" { Set-Location "$env:USERPROFILE"; Clear-Host; return }
             }
             [Console]::CursorVisible = $false
         }
     }
-} finally {
-    [Console]::CursorVisible = $true
-}
+} finally { [Console]::CursorVisible = $true }
