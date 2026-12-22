@@ -7,6 +7,25 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
   const [hideAnswers, setHideAnswers] = useState(false);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [reps, setReps] = useState({ guia: 0, solo: 0, mix: 0 });
+  const [orderNums, setOrderNums] = useState<number[]>(() => Array.from({ length: 20 }, (_, i) => i + 1));
+  const [isShuffled, setIsShuffled] = useState(false);
+
+  const toggleShuffle = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isShuffled) {
+      setOrderNums(Array.from({ length: 20 }, (_, i) => i + 1));
+      setIsShuffled(false);
+    } else {
+      const arr = Array.from({ length: 20 }, (_, i) => i + 1);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      setOrderNums(arr);
+      setIsShuffled(true);
+    }
+    setRevealed({});
+  };
   const lesson = getTopicLesson(step);
   const diagram = getVisualDiagramForStep(step);
   const padStep = String(step).padStart(2, '0');
@@ -146,12 +165,25 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
 
         {f !== null && (
           <div className="rounded-xl border border-[#272536] bg-[#191822] p-3.5">
-            <div className="text-[11px] font-extrabold uppercase text-[#f472b6]">📊 Tabla Visual del {f} (1 al 20)</div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] font-extrabold uppercase text-[#f472b6]">📊 Tabla Visual del {f} (1 al 20)</div>
+              <button
+                type="button"
+                onClick={toggleShuffle}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                  isShuffled
+                    ? 'bg-fuchsia-600 text-white hover:bg-fuchsia-500'
+                    : 'border border-[#4c1d95] bg-[#241b3a] text-[#f0abfc] hover:bg-[#7c3aed] hover:text-white'
+                }`}
+              >
+                {isShuffled ? '🔢 Volver a orden 1–20' : '🔀 Mezclar orden (para ronda Mezclado)'}
+              </button>
+            </div>
             <div className="mt-2.5 grid grid-cols-1 gap-1.5 font-mono text-xs sm:grid-cols-2">
               {Array.from({ length: 10 }, (_, i) => (
                 <div key={i} className="contents">
-                  {renderTableRow(f, i + 1)}
-                  {renderTableRow(f, i + 11)}
+                  {renderTableRow(f, orderNums[i])}
+                  {renderTableRow(f, orderNums[i + 10])}
                 </div>
               ))}
             </div>
@@ -212,5 +244,6 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
     </div>
   );
 }
+
 
 
