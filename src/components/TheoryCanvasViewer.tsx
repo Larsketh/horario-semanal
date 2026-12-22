@@ -16,6 +16,17 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     hideTimer.current = window.setTimeout(() => setHudVisible(false), 2500);
   };
 
+  const applyZoomAt = (nextZoomRaw: number, clientX: number, clientY: number) => {
+    const nextZoom = Math.min(260, Math.max(50, Math.round(nextZoomRaw)));
+    const ratio = nextZoom / zoomPct;
+    if (ratio === 1) return;
+    setZoomPct(nextZoom);
+    setPos((prev) => ({
+      x: Math.round(clientX - (clientX - prev.x) * ratio),
+      y: Math.round(clientY - (clientY - prev.y) * ratio),
+    }));
+  };
+
   const enterFullscreen = async () => {
     setFull(true);
     setZoomPct(100);
@@ -52,7 +63,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
       } else if (e.key === 'ArrowDown') {
         setPos((prev) => ({ ...prev, y: prev.y - 140 }));
       } else if (e.key === 'ArrowUp') {
-        setPos((prev) => ({ ...prev, y: Math.min(40, prev.y + 140) }));
+        setPos((prev) => ({ ...prev, y: Math.min(60, prev.y + 140) }));
       }
     };
 
@@ -81,21 +92,10 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
       setPos({ x: 0, y: 0 });
       return;
     }
-    const targetZoom = 175;
-    const ratio = targetZoom / zoomPct;
-    const cx = window.innerWidth / 2;
-    const cy = window.innerHeight / 2;
-    const offsetX = (cx - e.clientX) * (ratio - 1);
-    const offsetY = (cy - e.clientY) * (ratio - 1);
-    setZoomPct(targetZoom);
-    setPos((prev) => ({
-      x: Math.round(prev.x * ratio + offsetX),
-      y: Math.round(prev.y * ratio + offsetY),
-    }));
+    applyZoomAt(170, e.clientX, e.clientY);
   };
 
   if (full) {
-    const dynamicHeight = `${Math.max(120, Math.round(zoomPct * 1.45))}vh`;
     return (
       <div
         onContextMenu={(e) => e.preventDefault()}
@@ -105,8 +105,8 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
           if (e.shiftKey) {
             setPos((prev) => ({ ...prev, y: prev.y - e.deltaY * 0.9 }));
           } else {
-            const delta = e.deltaY < 0 ? 15 : -15;
-            setZoomPct((z) => Math.min(260, Math.max(50, z + delta)));
+            const stepZoom = e.deltaY < 0 ? 12 : -12;
+            applyZoomAt(zoomPct + stepZoom, e.clientX, e.clientY);
           }
         }}
         onMouseDown={(e) => {
@@ -119,11 +119,13 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
         }}
         onMouseMove={(e) => {
           revealHud();
-          if (pan) setPos({ x: e.clientX - start.current.x, y: e.clientY - start.current.y });
+          if (pan) {
+            setPos({ x: e.clientX - start.current.x, y: e.clientY - start.current.y });
+          }
         }}
         onMouseUp={() => setPan(false)}
         onMouseLeave={() => setPan(false)}
-        className={`fixed -inset-1 z-[9999] overflow-hidden bg-[#282828] text-white select-none ${pan ? 'cursor-grabbing' : 'cursor-grab'}`}
+        className={`fixed -inset-1 z-[9999] overflow-hidden bg-[#16151c] text-white select-none ${pan ? 'cursor-grabbing' : 'cursor-grab'}`}
       >
         <div
           className={`fixed top-0 right-0 left-0 z-20 flex items-center justify-between border-b border-[#2e2447]/80 bg-[#141122]/90 px-5 py-2.5 text-xs backdrop-blur-md transition-all duration-300 ${
@@ -133,14 +135,17 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
           <div className="flex items-center gap-3">
             <span className="font-extrabold text-[#f0abfc]">{title}</span>
             <span className="hidden text-[#a19bb5] md:inline">
-              🖱️ Arrastra con clic izquierdo: mover · Rueda: zoom · Doble clic: acercar/alejar · ESC: salir
+              🖱️ Arrastra con clic izquierdo: mover · Rueda: zoom al puntero · Doble clic: acercar/centrar · ESC: salir
             </span>
           </div>
 
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={(e) => { e.stopPropagation(); setZoomPct((z) => Math.max(30, z - 15)); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                applyZoomAt(zoomPct - 15, window.innerWidth / 2, window.innerHeight / 2);
+              }}
               className="rounded-lg border border-[#3b285c] bg-[#1e1830] p-1.5 text-[#f5d0fe] hover:bg-[#7c3aed]"
               title="Alejar"
             >
@@ -149,7 +154,10 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
             <span className="w-12 text-center font-mono font-bold text-[#c4b5fd]">{zoomPct}%</span>
             <button
               type="button"
-              onClick={(e) => { e.stopPropagation(); setZoomPct((z) => Math.min(300, z + 15)); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                applyZoomAt(zoomPct + 15, window.innerWidth / 2, window.innerHeight / 2);
+              }}
               className="rounded-lg border border-[#3b285c] bg-[#1e1830] p-1.5 text-[#f5d0fe] hover:bg-[#7c3aed]"
               title="Acercar"
             >
@@ -181,7 +189,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
         >
           <button
             type="button"
-            onClick={(e) => { e.stopPropagation(); setPos((prev) => ({ ...prev, y: Math.min(40, prev.y + 180) })); }}
+            onClick={(e) => { e.stopPropagation(); setPos((prev) => ({ ...prev, y: Math.min(60, prev.y + 180) })); }}
             className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#4c1d95] bg-[#1b152d]/90 text-[#f5d0fe] shadow-lg backdrop-blur transition hover:bg-[#7c3aed] hover:text-white"
             title="Subir"
           >
@@ -199,10 +207,10 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
 
         <div
           style={{
-            transform: `translate(${pos.x}px, ${pos.y}px) scale(${zoomPct / 100})`,
-            transformOrigin: 'top center',
+            transform: `translate3d(${pos.x}px, ${pos.y}px, 0) scale(${zoomPct / 100})`,
+            transformOrigin: '0 0',
           }}
-          className="w-full pt-14 transition-transform duration-75"
+          className={`w-full pt-14 will-change-transform ${pan ? '' : 'transition-transform duration-150 ease-out'}`}
         >
           {pdfUrl ? (
             <iframe
@@ -223,7 +231,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     <div
       onClick={enterFullscreen}
       title="Haz clic para abrir en pantalla completa"
-      className="cursor-pointer overflow-hidden rounded-xl border border-[#3b285c] bg-[#282828] transition hover:border-[#e879f9]"
+      className="cursor-pointer overflow-hidden rounded-xl border border-[#3b285c] bg-[#1c1b22] transition hover:border-[#e879f9]"
     >
       {pdfUrl ? (
         <iframe
@@ -237,4 +245,3 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     </div>
   );
 }
-
