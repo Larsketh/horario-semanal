@@ -794,7 +794,6 @@ export function TopicStudioModal({
         <div className="space-y-3 rounded-xl border border-[#2e2447] bg-[#14121e] p-4">
           {(() => {
             const lessonData = getTopicLesson(step);
-            const sampleQuiz = buildTopicQuiz(step).slice(0, 3);
             const padStep = String(step).padStart(2, '0');
             return (
               <TheoryCanvasViewer
@@ -816,65 +815,53 @@ export function TopicStudioModal({
                   <div className="mt-6 space-y-4">
                     <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
                       <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
-                        1. CÓMO ENTENDERLO Y APLICARLO RÁPIDO
+                        1. ENTIENDE LA LÓGICA (DE DÓNDE SALE, NO LA FÓRMULA)
                       </div>
                       <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-[#d4d4d8]">
-                        <li>• <strong className="text-white">Regla de oro:</strong> {lessonData.keyRule}</li>
-                        <li>• <strong className="text-white">Qué cambia en cada ejercicio:</strong> {lessonData.whatChanges}</li>
-                        <li>• <strong className="text-white">Conexión y atajo mental:</strong> {lessonData.otherWay}</li>
+                        <li>• <strong className="text-white">Fundamento lógico:</strong> {lessonData.keyRule}</li>
+                        <li>• <strong className="text-white">Lo que cambia vs. lo que se mantiene:</strong> {lessonData.whatChanges}</li>
                       </ul>
                     </div>
 
                     <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
                       <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
-                        2. EJEMPLOS PRÁCTICOS PASO A PASO
+                        2. EXPLICACIÓN ESTILO FEYNMAN (EN PALABRAS SIMPLES)
+                      </div>
+                      <p className="mt-2 text-sm leading-relaxed text-[#d4d4d8]">
+                        {lessonData.otherWay}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
+                        3. EJEMPLOS COTIDIANOS Y TRAMPAS TÍPICAS (ANÁLISIS DE ERRORES)
                       </div>
                       <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-[#d4d4d8]">
                         {lessonData.examples.map((ex, idx) => (
                           <li key={idx}>• {ex}</li>
                         ))}
+                        <li>• <strong className="text-[#fca5a5]">Ojo al error clásico:</strong> Cuando falles un ejercicio en los juegos, anota exactamente por qué ocurrió (signos, orden o regla invertida) antes de repetirlo.</li>
                       </ul>
                     </div>
 
-                    {sampleQuiz.length > 0 && (
-                      <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
-                        <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
-                          3. CASOS TIPO EXAMEN RESUELTOS
-                        </div>
-                        <div className="mt-2.5 space-y-2.5 text-sm">
-                          {sampleQuiz.map((q, idx) => (
-                            <div key={idx} className="rounded-lg border border-[#323040] bg-[#1b1a22] p-3">
-                              <div className="font-bold text-white">Caso {idx + 1}: {q.prompt}</div>
-                              <div className="mt-1 text-xs font-bold text-[#86efac]">
-                                ✔ Respuesta: {q.options[q.correctIndex]}
-                              </div>
-                              {q.explanation && (
-                                <div className="mt-1 text-xs text-[#a1a1aa]">{q.explanation}</div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
                     <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
                       <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
-                        4. CÓMO ESTUDIARLO Y PASARLO A MEMORIA A LARGO PLAZO
+                        4. CICLO DE ESTUDIO Y REPASO ESPACIADO
                       </div>
                       <div className="mt-2 grid gap-4 text-xs leading-relaxed text-[#d4d4d8] md:grid-cols-2">
                         <div>
-                          <div className="font-bold text-white">Cómo dominar este tema:</div>
+                          <div className="font-bold text-white">Pasos antes de ir a los juegos:</div>
                           <ul className="mt-1 space-y-1">
-                            <li>• <strong className="text-white">1. Entiende:</strong> Lee la regla de oro y los ejemplos sin memorizar a ciegas.</li>
-                            <li>• <strong className="text-white">2. Tapa y resuelve:</strong> Tapa las soluciones de los casos y resuélvelos mentalmente.</li>
-                            <li>• <strong className="text-white">3. Repaso espaciado:</strong> Practica hoy, repasa mañana y vuelve en 3 días.</li>
+                            <li>• <strong className="text-white">1. Lógica:</strong> Comprende el porqué del tema antes de usar cualquier atajo.</li>
+                            <li>• <strong className="text-white">2. Feynman:</strong> Explícalo en voz alta con palabras simples; si te trabas, relee el bloque 2.</li>
+                            <li>• <strong className="text-white">3. Práctica en 3 niveles:</strong> Pasa a la pestaña <em>Practicar</em> (Nivel 1 guiado → Nivel 2 solo → Nivel 3 mezclado).</li>
                           </ul>
                         </div>
                         <div>
-                          <div className="font-bold text-white">¿Cómo sabes que ya lo aprendiste?</div>
+                          <div className="font-bold text-white">Calendario de memoria a largo plazo:</div>
                           <ul className="mt-1 space-y-1">
-                            <li>• <strong className="text-white">Claridad:</strong> Puedes explicar el porqué de cada paso con tus propias palabras.</li>
-                            <li>• <strong className="text-white">Precisión:</strong> Apruebas la pestaña Practicar sin mirar la ficha.</li>
+                            <li>• <strong className="text-white">A los 3 días:</strong> Resuelve 2 ejercicios rápidos sin mirar esta ficha.</li>
+                            <li>• <strong className="text-white">A la semana y al mes:</strong> Refuerza en el botón <em>Repasar</em> para fijarlo definitivamente.</li>
                           </ul>
                         </div>
                       </div>
@@ -882,7 +869,7 @@ export function TopicStudioModal({
                   </div>
 
                   <div className="mt-4 text-right text-[11px] text-[#71717a]">
-                    Guía Visual Unificada · Fase 1 · Paso {padStep} de 420
+                    Guía Visual de Teoría · Fase 1 · Paso {padStep} de 420
                   </div>
                 </div>
               </TheoryCanvasViewer>
@@ -1348,6 +1335,7 @@ export function TopicStudioModal({
     </div>
   );
 }
+
 
 
 
