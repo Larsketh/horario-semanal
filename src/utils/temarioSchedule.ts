@@ -304,7 +304,7 @@ export function resolveWeeklyTemarioSlots(
       offset >= 0
         ? slot.track === 'stem'
           ? (STEM_STEPS[offset] ?? null)
-          : (HUMANITIES_STEPS[offset] ?? null)
+          : (STEM_STEPS[offset] ?? null)
         : null;
 
     result[slotKey] = {
@@ -467,6 +467,7 @@ export function getNextPendingStepAfter(
   }
   return null;
 }
+
 
 
 
