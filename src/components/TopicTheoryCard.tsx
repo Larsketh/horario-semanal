@@ -5,7 +5,7 @@ import type { TemarioFlatStep } from '../utils/temarioSchedule';
 
 export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; stepMeta?: TemarioFlatStep | null; mastered: boolean }) {
   const [hideAnswers, setHideAnswers] = useState(false);
-  const [revealed, setRevealed] = useState<Record<number, boolean>>({});
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [reps, setReps] = useState({ guia: 0, solo: 0, mix: 0 });
   const lesson = getTopicLesson(step);
   const diagram = getVisualDiagramForStep(step);
@@ -21,17 +21,17 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
     setRevealed({});
   };
 
-  const revealOne = (n: number) => (e: React.MouseEvent) => {
+  const revealKey = (key: string) => (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!hideAnswers) return;
-    setRevealed((prev) => ({ ...prev, [n]: !prev[n] }));
+    setRevealed((prev) => ({ ...prev, [key]: !prev[key] }));
   };
-
-  const renderRow = (factor: number, n: number) => {
-    const isHidden = hideAnswers && !revealed[n];
+  const renderTableRow = (factor: number, n: number) => {
+    const key = `t_${n}`;
+    const isHidden = hideAnswers && !revealed[key];
     return (
       <div
-        onClick={revealOne(n)}
+        onClick={revealKey(key)}
         className={`flex items-center justify-between rounded-lg border px-3 py-1.5 transition-all duration-300 ${
           hideAnswers ? 'cursor-pointer border-[#3b285c] hover:border-[#e879f9]' : 'border-[#242232]'
         } bg-[#13121a]`}
@@ -39,13 +39,7 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
         <span className="text-[#c4b5fd]">{factor} × {n}</span>
         <span className="flex items-center gap-1.5">
           <span className="text-[#52525b]">=</span>
-          <strong
-            className={`inline-block min-w-[2.5rem] rounded px-1.5 py-0.5 text-right transition-all duration-300 ${
-              isHidden
-                ? 'select-none bg-[#272238] text-transparent blur-[5px]'
-                : 'bg-transparent text-[#86efac] blur-0'
-            }`}
-          >
+          <strong className={`inline-block min-w-[2.5rem] rounded px-1.5 py-0.5 text-right transition-all duration-300 ${isHidden ? 'select-none bg-[#272238] text-transparent blur-[5px]' : 'text-[#86efac] blur-0'}`}>
             {factor * n}
           </strong>
         </span>
@@ -60,11 +54,24 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
           <span className="rounded-full border border-[#4c1d95] bg-[#1c1530] px-2.5 py-0.5 text-[11px] font-bold text-[#c4b5fd]">{stepMeta?.stageName ?? 'Fase 1'}</span>
           <h2 className="mt-1 text-2xl font-black text-white"><span className="mr-2 font-mono text-[#a855f7]">{padStep}.</span>{stepMeta?.title ?? `Tema #${step}`}</h2>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {learned && <span className="rounded-lg border border-emerald-500/50 bg-emerald-950/60 px-3 py-1 text-xs font-extrabold text-emerald-300">✔ Aprendido</span>}
-          <span className="rounded-lg border border-[#2a2738] bg-[#191722] px-3 py-1 font-mono text-xs font-bold text-[#f0abfc]">Paso {padStep} / 420</span>
+          <button
+            type="button"
+            onClick={toggleHideMode}
+            className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
+              hideAnswers ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'border border-[#4c1d95] bg-[#241b3a] text-[#f0abfc] hover:bg-[#7c3aed] hover:text-white'
+            }`}
+          >
+            {hideAnswers ? '👁️ Mostrar todo' : '🙈 Tapar respuestas para practicar'}
+          </button>
         </div>
       </div>
+      {hideAnswers && (
+        <div className="mt-3 rounded-lg border border-[#3b285c] bg-[#1d1730] px-3.5 py-2 text-xs text-[#e9d5ff]">
+          🎯 <strong>Modo Memoria Activo:</strong> Di la respuesta en voz alta sin ver y toca cada tarjeta borrosa para verificar si acertaste.
+        </div>
+      )}
 
       <div className="mt-4 space-y-3.5">
         <div className="rounded-xl border border-[#272536] bg-[#191822] p-3.5">
@@ -86,50 +93,81 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
             <p className="mt-1.5 text-xs leading-relaxed text-[#d4d4d8]">{lesson.whatChanges}</p>
           </div>
         </div>
-
         {diagram && (
           <div className="rounded-xl border border-[#272536] bg-[#191822] p-3.5">
             <div className="text-[11px] font-extrabold uppercase text-[#f472b6]">{diagram.title}</div>
             <div className="mt-2 space-y-1.5 font-mono text-xs">
-              {diagram.steps.map((st, idx) => (
-                <div key={idx} className="flex flex-wrap items-center justify-between gap-2 rounded bg-[#13121a] px-3 py-1.5">
-                  <span className="font-bold text-[#93c5fd]">{st.left}</span><span className="font-black text-[#e879f9]">{st.arrow}</span><span className="font-bold text-[#86efac]">{st.right}</span><span className="text-[11px] text-[#a1a1aa]">{st.note}</span>
-                </div>
-              ))}
+              {diagram.steps.map((st, idx) => {
+                const key = `d_${idx}`;
+                const isHidden = hideAnswers && !revealed[key];
+                return (
+                  <div
+                    key={idx}
+                    onClick={revealKey(key)}
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-1.5 transition-all duration-300 ${
+                      hideAnswers ? 'cursor-pointer border-[#3b285c] hover:border-[#e879f9]' : 'border-transparent'
+                    } bg-[#13121a]`}
+                  >
+                    <span className="font-bold text-[#93c5fd]">{st.left}</span>
+                    <span className="font-black text-[#e879f9]">{st.arrow}</span>
+                    <span className={`rounded px-1.5 py-0.5 font-bold transition-all duration-300 ${isHidden ? 'bg-[#272238] text-transparent blur-[5px]' : 'text-[#86efac] blur-0'}`}>
+                      {st.right}
+                    </span>
+                    <span className={`text-[11px] transition-all duration-300 ${isHidden ? 'text-transparent blur-[4px]' : 'text-[#a1a1aa] blur-0'}`}>
+                      {st.note}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
 
         {f !== null && (
           <div className="rounded-xl border border-[#272536] bg-[#191822] p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="text-[11px] font-extrabold uppercase text-[#f472b6]">📊 Tabla Visual del {f} (1 al 20)</span>
-                {hideAnswers && <span className="ml-2 text-[11px] text-[#c4b5fd]">(Dilo sin ver y toca cada fila para verificar)</span>}
-              </div>
-              <button
-                type="button"
-                onClick={toggleHideMode}
-                className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
-                  hideAnswers
-                    ? 'bg-emerald-600 text-white hover:bg-emerald-500'
-                    : 'border border-[#4c1d95] bg-[#241b3a] text-[#f0abfc] hover:bg-[#7c3aed] hover:text-white'
-                }`}
-              >
-                {hideAnswers ? '👁️ Mostrar todas las respuestas' : '🙈 Ocultar respuestas para memorizar'}
-              </button>
-            </div>
+            <div className="text-[11px] font-extrabold uppercase text-[#f472b6]">📊 Tabla Visual del {f} (1 al 20)</div>
             <div className="mt-2.5 grid grid-cols-1 gap-1.5 font-mono text-xs sm:grid-cols-2">
               {Array.from({ length: 10 }, (_, i) => (
                 <div key={i} className="contents">
-                  {renderRow(f, i + 1)}
-                  {renderRow(f, i + 11)}
+                  {renderTableRow(f, i + 1)}
+                  {renderTableRow(f, i + 11)}
                 </div>
               ))}
             </div>
           </div>
         )}
-
+        <div className="rounded-xl border border-[#272536] bg-[#191822] p-3.5">
+          <div className="text-[11px] font-extrabold uppercase text-[#c4b5fd]">🎯 Ejemplos en Acción (Dilo antes de tocar)</div>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {lesson.examples.map((ex, idx) => {
+              const key = `e_${idx}`;
+              const parts = ex.split('→');
+              const promptPart = parts[0];
+              const ansPart = parts.slice(1).join('→');
+              const isHidden = hideAnswers && !revealed[key] && Boolean(ansPart);
+              return (
+                <div
+                  key={idx}
+                  onClick={revealKey(key)}
+                  className={`rounded border px-3 py-2 text-xs transition-all duration-300 ${
+                    hideAnswers && ansPart ? 'cursor-pointer border-[#3b285c] hover:border-[#e879f9]' : 'border-[#242232]'
+                  } bg-[#13121a] text-[#e4e4e7]`}
+                >
+                  <strong className="mr-1.5 font-mono text-[#c4b5fd]">0{idx + 1}.</strong>
+                  <span>{promptPart}</span>
+                  {ansPart && (
+                    <>
+                      <span className="mx-1 font-bold text-[#e879f9]">→</span>
+                      <span className={`rounded px-1.5 py-0.5 font-semibold transition-all duration-300 ${isHidden ? 'bg-[#272238] text-transparent blur-[5px]' : 'text-[#86efac] blur-0'}`}>
+                        {ansPart}
+                      </span>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="rounded-xl border border-[#272536] bg-[#191822] p-3.5">
             <div className="text-[11px] font-extrabold uppercase text-[#f472b6]">🔁 4. Repeticiones</div>
