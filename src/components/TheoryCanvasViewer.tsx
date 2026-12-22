@@ -3,7 +3,7 @@ import { Minimize2, ZoomIn, ZoomOut, RotateCcw, ChevronUp, ChevronDown } from 'l
 
 export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; title: string; pdfUrl?: string; children?: React.ReactNode }) {
   const [full, setFull] = useState(false);
-  const [zoomPct, setZoomPct] = useState(130);
+  const [zoomPct, setZoomPct] = useState(100);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [pan, setPan] = useState(false);
   const [hudVisible, setHudVisible] = useState(true);
@@ -18,7 +18,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
 
   const enterFullscreen = async () => {
     setFull(true);
-    setZoomPct(130);
+    setZoomPct(100);
     setPos({ x: 0, y: 0 });
     try {
       if (!document.fullscreenElement) {
@@ -29,7 +29,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
 
   const exitFullscreen = async () => {
     setFull(false);
-    setZoomPct(130);
+    setZoomPct(100);
     setPos({ x: 0, y: 0 });
     try {
       if (document.fullscreenElement) {
@@ -59,7 +59,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     const onFsChange = () => {
       if (!document.fullscreenElement) {
         setFull(false);
-        setZoomPct(130);
+        setZoomPct(100);
         setPos({ x: 0, y: 0 });
       }
     };
@@ -76,12 +76,12 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
 
   const handleDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     revealHud();
-    if (zoomPct > 130) {
-      setZoomPct(130);
+    if (zoomPct > 115) {
+      setZoomPct(100);
       setPos({ x: 0, y: 0 });
       return;
     }
-    const targetZoom = 210;
+    const targetZoom = 175;
     const ratio = targetZoom / zoomPct;
     const cx = window.innerWidth / 2;
     const cy = window.innerHeight / 2;
@@ -102,11 +102,16 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
         onDoubleClick={handleDoubleClick}
         onWheel={(e) => {
           revealHud();
-          setPos((prev) => ({ ...prev, y: Math.min(60, prev.y - e.deltaY * 0.9) }));
+          if (e.shiftKey) {
+            setPos((prev) => ({ ...prev, y: prev.y - e.deltaY * 0.9 }));
+          } else {
+            const delta = e.deltaY < 0 ? 15 : -15;
+            setZoomPct((z) => Math.min(260, Math.max(50, z + delta)));
+          }
         }}
         onMouseDown={(e) => {
           revealHud();
-          if (e.button === 2) {
+          if (e.button === 0 || e.button === 2) {
             e.preventDefault();
             setPan(true);
             start.current = { x: e.clientX - pos.x, y: e.clientY - pos.y };
@@ -118,7 +123,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
         }}
         onMouseUp={() => setPan(false)}
         onMouseLeave={() => setPan(false)}
-        className={`fixed -inset-1 z-[9999] overflow-hidden bg-[#282828] text-white select-none ${pan ? 'cursor-grabbing' : 'cursor-zoom-in'}`}
+        className={`fixed -inset-1 z-[9999] overflow-hidden bg-[#282828] text-white select-none ${pan ? 'cursor-grabbing' : 'cursor-grab'}`}
       >
         <div
           className={`fixed top-0 right-0 left-0 z-20 flex items-center justify-between border-b border-[#2e2447]/80 bg-[#141122]/90 px-5 py-2.5 text-xs backdrop-blur-md transition-all duration-300 ${
@@ -128,7 +133,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
           <div className="flex items-center gap-3">
             <span className="font-extrabold text-[#f0abfc]">{title}</span>
             <span className="hidden text-[#a19bb5] md:inline">
-              🖱️ Doble clic: zoom donde apuntes · Rueda: subir/bajar · Clic derecho: mover · ESC: salir
+              🖱️ Arrastra con clic izquierdo: mover · Rueda: zoom · Doble clic: acercar/alejar · ESC: salir
             </span>
           </div>
 
@@ -152,7 +157,7 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
             </button>
             <button
               type="button"
-              onClick={(e) => { e.stopPropagation(); setZoomPct(130); setPos({ x: 0, y: 0 }); }}
+              onClick={(e) => { e.stopPropagation(); setZoomPct(100); setPos({ x: 0, y: 0 }); }}
               className="rounded-lg border border-[#3b285c] bg-[#1e1830] p-1.5 text-[#c4b5fd] hover:text-white"
               title="Centrar vista"
             >
@@ -193,8 +198,11 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
         </div>
 
         <div
-          style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, height: dynamicHeight }}
-          className="w-full overflow-hidden transition-transform duration-150"
+          style={{
+            transform: `translate(${pos.x}px, ${pos.y}px) scale(${zoomPct / 100})`,
+            transformOrigin: 'top center',
+          }}
+          className="w-full pt-14 transition-transform duration-75"
         >
           {pdfUrl ? (
             <iframe
@@ -229,3 +237,4 @@ export function TheoryCanvasViewer({ title, pdfUrl, children }: { step: number; 
     </div>
   );
 }
+
