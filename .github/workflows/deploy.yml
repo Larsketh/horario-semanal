@@ -18,8 +18,9 @@ jobs:
         with:
           node-version: '20'
       - run: rm -f package-lock.json && npm install --legacy-peer-deps && npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: './dist'
       - id: deployment
         uses: actions/deploy-pages@v4
+
