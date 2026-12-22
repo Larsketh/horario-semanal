@@ -792,22 +792,102 @@ export function TopicStudioModal({
       {/* TAB 1: ESTUDIAR */}
       {tab === 'estudiar' && (
         <div className="space-y-3 rounded-xl border border-[#2e2447] bg-[#14121e] p-4">
-          <TheoryCanvasViewer
-            step={step}
-            title={stepMeta ? `#${step} · ${stepMeta.title}` : `Tema #${step}`}
-            pdfUrl={
-              AVAILABLE_PDF_STEPS.has(step) && stepMeta
-                ? `./pdfs/${step}. ${stepMeta.title.replace(/[:\\/*?"<>|]/g, '')}.pdf`
-                : undefined
-            }
-          >
-            <div className="rounded-xl border border-[#2c263d] bg-[#191528] p-6 text-center">
-              <p className="text-sm font-bold text-[#f5d0fe]">📄 Ficha PDF aún no subida para este tema (#{step})</p>
-              <p className="mt-1 text-xs text-[#a19bb5]">
-                Guarda el archivo como <strong className="text-white">{step}. {stepMeta?.title ?? `Tema ${step}`}.pdf</strong> y ejecuta <strong className="text-[#86efac]">/actualizar</strong> en tu consola.
-              </p>
-            </div>
-          </TheoryCanvasViewer>
+          {(() => {
+            const lessonData = getTopicLesson(step);
+            const sampleQuiz = buildTopicQuiz(step).slice(0, 3);
+            const padStep = String(step).padStart(2, '0');
+            return (
+              <TheoryCanvasViewer
+                step={step}
+                title={stepMeta ? `#${step} · ${stepMeta.title}` : `Tema #${step}`}
+              >
+                <div className="mx-auto max-w-4xl select-none bg-[#1c1b22] p-6 text-[#e4e4d8] md:p-10">
+                  <div className="text-xs font-bold tracking-wide text-[#a78bfa]">
+                    {stepMeta?.stageName ?? 'Fase 1'} · Paso {padStep}
+                  </div>
+                  <h2 className="mt-1 text-2xl font-black text-white md:text-3xl">
+                    {padStep}. {stepMeta?.title ?? `Tema #${step}`}
+                  </h2>
+
+                  <div className="mt-3 border-l-4 border-[#a855f7] bg-[#25232e] px-4 py-2.5 text-sm font-semibold text-[#f3e8ff]">
+                    {lessonData.summary}
+                  </div>
+
+                  <div className="mt-6 space-y-4">
+                    <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
+                        1. CÓMO ENTENDERLO Y APLICARLO RÁPIDO
+                      </div>
+                      <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-[#d4d4d8]">
+                        <li>• <strong className="text-white">Regla de oro:</strong> {lessonData.keyRule}</li>
+                        <li>• <strong className="text-white">Qué cambia en cada ejercicio:</strong> {lessonData.whatChanges}</li>
+                        <li>• <strong className="text-white">Conexión y atajo mental:</strong> {lessonData.otherWay}</li>
+                      </ul>
+                    </div>
+
+                    <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
+                        2. EJEMPLOS PRÁCTICOS PASO A PASO
+                      </div>
+                      <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-[#d4d4d8]">
+                        {lessonData.examples.map((ex, idx) => (
+                          <li key={idx}>• {ex}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {sampleQuiz.length > 0 && (
+                      <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
+                        <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
+                          3. CASOS TIPO EXAMEN RESUELTOS
+                        </div>
+                        <div className="mt-2.5 space-y-2.5 text-sm">
+                          {sampleQuiz.map((q, idx) => (
+                            <div key={idx} className="rounded-lg border border-[#323040] bg-[#1b1a22] p-3">
+                              <div className="font-bold text-white">Caso {idx + 1}: {q.prompt}</div>
+                              <div className="mt-1 text-xs font-bold text-[#86efac]">
+                                ✔ Respuesta: {q.options[q.correctIndex]}
+                              </div>
+                              {q.explanation && (
+                                <div className="mt-1 text-xs text-[#a1a1aa]">{q.explanation}</div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
+                        4. CÓMO ESTUDIARLO Y PASARLO A MEMORIA A LARGO PLAZO
+                      </div>
+                      <div className="mt-2 grid gap-4 text-xs leading-relaxed text-[#d4d4d8] md:grid-cols-2">
+                        <div>
+                          <div className="font-bold text-white">Cómo dominar este tema:</div>
+                          <ul className="mt-1 space-y-1">
+                            <li>• <strong className="text-white">1. Entiende:</strong> Lee la regla de oro y los ejemplos sin memorizar a ciegas.</li>
+                            <li>• <strong className="text-white">2. Tapa y resuelve:</strong> Tapa las soluciones de los casos y resuélvelos mentalmente.</li>
+                            <li>• <strong className="text-white">3. Repaso espaciado:</strong> Practica hoy, repasa mañana y vuelve en 3 días.</li>
+                          </ul>
+                        </div>
+                        <div>
+                          <div className="font-bold text-white">¿Cómo sabes que ya lo aprendiste?</div>
+                          <ul className="mt-1 space-y-1">
+                            <li>• <strong className="text-white">Claridad:</strong> Puedes explicar el porqué de cada paso con tus propias palabras.</li>
+                            <li>• <strong className="text-white">Precisión:</strong> Apruebas la pestaña Practicar sin mirar la ficha.</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 text-right text-[11px] text-[#71717a]">
+                    Guía Visual Unificada · Fase 1 · Paso {padStep} de 420
+                  </div>
+                </div>
+              </TheoryCanvasViewer>
+            );
+          })()}
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
 
@@ -1268,6 +1348,7 @@ export function TopicStudioModal({
     </div>
   );
 }
+
 
 
 
