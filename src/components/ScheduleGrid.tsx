@@ -129,7 +129,7 @@ export function ScheduleGrid({
                         ariaTitle = `Sesión 3 · Sin ver ${nums}: ${subTitle}`;
                       } else if (slot.primaryStep) {
                         const ps = slot.primaryStep;
-                        kicker = `${ps.emoji} #${ps.step} · ${slot.mode === 'manual' ? 'Fijado' : 'Automático'}${slot.isCompleted ? ' · ✔' : ''}`;
+                        kicker = `${ps.emoji} #${ps.step} · ${slot.mode === 'manual' ? 'Fijado' : (row.startMin === 480 ? 'Sesión 1 · Entender' : row.startMin === 545 ? 'Sesión 2 · Practicar' : 'Sesión 3 · Sin ver (Ctrl)')}${slot.isCompleted ? ' · ✔' : ''}`;
                         mainTitle = ps.title;
                         subTitle = ps.stageName;
                         ariaTitle = `Paso ${ps.step}: ${ps.title}`;
@@ -235,6 +235,7 @@ export function ScheduleGrid({
     </div>
   );
 }
+
 
 
 

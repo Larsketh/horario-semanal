@@ -299,7 +299,7 @@ export function resolveWeeklyTemarioSlots(
     }
 
     const daySeq = safeWeek * 5 + slot.colIdx - 1;
-    const offset = daySeq >= 0 ? daySeq : -1;
+    const offset = daySeq >= 0 ? safeWeek : -1;
     const picked =
       offset >= 0
         ? slot.track === 'stem'
@@ -467,6 +467,7 @@ export function getNextPendingStepAfter(
   }
   return null;
 }
+
 
 
 
