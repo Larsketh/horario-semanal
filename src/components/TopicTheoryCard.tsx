@@ -6,7 +6,29 @@ import type { TemarioFlatStep } from '../utils/temarioSchedule';
 export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; stepMeta?: TemarioFlatStep | null; mastered: boolean }) {
   const [hideAnswers, setHideAnswers] = useState(false);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
-  const [reps, setReps] = useState({ guia: 0, solo: 0, mix: 0 });
+  const [reps, setReps] = useState<{ guia: number; solo: number; mix: number }>(() => {
+    try {
+      const raw = localStorage.getItem(`topic_reps_step_${step}`);
+      return raw ? JSON.parse(raw) : { guia: 0, solo: 0, mix: 0 };
+    } catch {
+      return { guia: 0, solo: 0, mix: 0 };
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`topic_reps_step_${step}`);
+      setReps(raw ? JSON.parse(raw) : { guia: 0, solo: 0, mix: 0 });
+    } catch {
+      setReps({ guia: 0, solo: 0, mix: 0 });
+    }
+  }, [step]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(`topic_reps_step_${step}`, JSON.stringify(reps));
+    } catch {}
+  }, [reps, step]);
   const [orderNums, setOrderNums] = useState<number[]>(() => Array.from({ length: 20 }, (_, i) => i + 1));
   const [isShuffled, setIsShuffled] = useState(false);
 
@@ -244,6 +266,7 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
     </div>
   );
 }
+
 
 
 
