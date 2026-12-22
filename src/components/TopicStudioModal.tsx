@@ -844,28 +844,6 @@ export function TopicStudioModal({
                       </ul>
                     </div>
 
-                    <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
-                        4. CICLO DE ESTUDIO Y REPASO ESPACIADO
-                      </div>
-                      <div className="mt-2 grid gap-4 text-xs leading-relaxed text-[#d4d4d8] md:grid-cols-2">
-                        <div>
-                          <div className="font-bold text-white">Pasos antes de ir a los juegos:</div>
-                          <ul className="mt-1 space-y-1">
-                            <li>• <strong className="text-white">1. Lógica:</strong> Comprende el porqué del tema antes de usar cualquier atajo.</li>
-                            <li>• <strong className="text-white">2. Feynman:</strong> Explícalo en voz alta con palabras simples; si te trabas, relee el bloque 2.</li>
-                            <li>• <strong className="text-white">3. Práctica en 3 niveles:</strong> Pasa a la pestaña <em>Practicar</em> (Nivel 1 guiado → Nivel 2 solo → Nivel 3 mezclado).</li>
-                          </ul>
-                        </div>
-                        <div>
-                          <div className="font-bold text-white">Calendario de memoria a largo plazo:</div>
-                          <ul className="mt-1 space-y-1">
-                            <li>• <strong className="text-white">A los 3 días:</strong> Resuelve 2 ejercicios rápidos sin mirar esta ficha.</li>
-                            <li>• <strong className="text-white">A la semana y al mes:</strong> Refuerza en el botón <em>Repasar</em> para fijarlo definitivamente.</li>
-                          </ul>
-                        </div>
-                      </div>
-                    </div>
                   </div>
 
                   <div className="mt-4 text-right text-[11px] text-[#71717a]">
@@ -1335,6 +1313,7 @@ export function TopicStudioModal({
     </div>
   );
 }
+
 
 
 
