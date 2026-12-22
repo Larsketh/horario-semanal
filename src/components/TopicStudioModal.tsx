@@ -795,59 +795,141 @@ export function TopicStudioModal({
           {(() => {
             const lessonData = getTopicLesson(step);
             const padStep = String(step).padStart(2, '0');
+            const titleMatch = stepMeta?.title.match(/Tabla del (\d+)/i);
+            const multFactor = titleMatch ? Number(titleMatch[1]) : null;
+            const getTrickHint = (f: number, n: number) => {
+              if (f === 2) return `${n} + ${n}`;
+              if (f === 10) return `${n} + un cero`;
+              if (f === 5) return n % 2 === 0 ? `mitad de ${n}0` : `${n - 1}×5 + 5`;
+              if (f === 4) return `doble de ${n * 2}`;
+              if (f === 3) return `${n * 2} + ${n}`;
+              if (f === 9) return `${n * 10} − ${n}`;
+              if (f === 11) return `${n * 10} + ${n}`;
+              if (f === 12) return `${n * 10} + ${n * 2}`;
+              return `${f} × ${n}`;
+            };
+
             return (
               <TheoryCanvasViewer
                 step={step}
                 title={stepMeta ? `#${step} · ${stepMeta.title}` : `Tema #${step}`}
               >
-                <div className="mx-auto max-w-4xl select-none bg-[#1c1b22] p-6 text-[#e4e4d8] md:p-10">
-                  <div className="text-xs font-bold tracking-wide text-[#a78bfa]">
-                    {stepMeta?.stageName ?? 'Fase 1'} · Paso {padStep}
+                <div className="mx-auto max-w-4xl select-none bg-[#14131a] p-6 text-[#e4e4e7] md:p-10">
+                  {/* Encabezado limpio */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#272534] pb-4">
+                    <div>
+                      <span className="inline-block rounded-full border border-[#4c1d95] bg-[#1e1633] px-3 py-0.5 text-[11px] font-bold tracking-wide text-[#c4b5fd]">
+                        {stepMeta?.stageName ?? 'Fase 1'}
+                      </span>
+                      <h2 className="mt-2 text-2xl font-black tracking-tight text-white md:text-3xl">
+                        <span className="mr-2 font-mono text-[#a855f7]">{padStep}.</span>
+                        {stepMeta?.title ?? `Tema #${step}`}
+                      </h2>
+                    </div>
+                    <div className="rounded-xl border border-[#2a2738] bg-[#1b1924] px-3.5 py-2 text-right font-mono">
+                      <div className="text-[10px] uppercase tracking-wider text-[#8b879e]">Progreso</div>
+                      <div className="text-sm font-extrabold text-[#f0abfc]">Paso {padStep} / 420</div>
+                    </div>
                   </div>
-                  <h2 className="mt-1 text-2xl font-black text-white md:text-3xl">
-                    {padStep}. {stepMeta?.title ?? `Tema #${step}`}
-                  </h2>
 
-                  <div className="mt-3 border-l-4 border-[#a855f7] bg-[#25232e] px-4 py-2.5 text-sm font-semibold text-[#f3e8ff]">
-                    {lessonData.summary}
+                  {/* Idea central */}
+                  <div className="mt-5 rounded-xl border border-[#3b285c] bg-gradient-to-r from-[#221936] to-[#1a1824] p-4">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#d8b4fe]">
+                      Idea Central del Tema
+                    </div>
+                    <p className="mt-1 text-sm font-semibold leading-relaxed text-white">
+                      {lessonData.summary}
+                    </p>
                   </div>
 
-                  <div className="mt-6 space-y-4">
-                    <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
-                        1. ENTIENDE LA LÓGICA (DE DÓNDE SALE, NO LA FÓRMULA)
+                  {/* Dos columnas: Lógica vs Feynman */}
+                  <div className="mt-5 grid gap-4 md:grid-cols-2">
+                    <div className="rounded-xl border border-[#292736] bg-[#1b1a23] p-4">
+                      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#0c4a6e] text-[11px] text-[#7dd3fc]">1</span>
+                        <span>De dónde sale (Lógica)</span>
                       </div>
-                      <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-[#d4d4d8]">
-                        <li>• <strong className="text-white">Fundamento lógico:</strong> {lessonData.keyRule}</li>
-                        <li>• <strong className="text-white">Lo que cambia vs. lo que se mantiene:</strong> {lessonData.whatChanges}</li>
-                      </ul>
+                      <p className="mt-2.5 text-sm leading-relaxed text-[#d4d4d8]">
+                        {lessonData.keyRule}
+                      </p>
+                      <div className="mt-3 rounded-lg border border-[#262433] bg-[#14131b] px-3 py-2 text-xs text-[#a1a1aa]">
+                        <strong className="text-[#e4e4e7]">Qué varía:</strong> {lessonData.whatChanges}
+                      </div>
                     </div>
 
-                    <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
-                        2. EXPLICACIÓN ESTILO FEYNMAN (EN PALABRAS SIMPLES)
+                    <div className="rounded-xl border border-[#292736] bg-[#1b1a23] p-4">
+                      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#34d399]">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#064e3b] text-[11px] text-[#6ee7b7]">2</span>
+                        <span>Explicación Feynman (Simple)</span>
                       </div>
-                      <p className="mt-2 text-sm leading-relaxed text-[#d4d4d8]">
+                      <p className="mt-2.5 text-sm leading-relaxed text-[#d4d4d8]">
                         {lessonData.otherWay}
                       </p>
                     </div>
-
-                    <div className="rounded-xl border border-[#2e2c3a] bg-[#23222b] p-4">
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">
-                        3. EJEMPLOS COTIDIANOS Y TRAMPAS TÍPICAS (ANÁLISIS DE ERRORES)
-                      </div>
-                      <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-[#d4d4d8]">
-                        {lessonData.examples.map((ex, idx) => (
-                          <li key={idx}>• {ex}</li>
-                        ))}
-                        <li>• <strong className="text-[#fca5a5]">Ojo al error clásico:</strong> Cuando falles un ejercicio en los juegos, anota exactamente por qué ocurrió (signos, orden o regla invertida) antes de repetirlo.</li>
-                      </ul>
-                    </div>
-
                   </div>
 
-                  <div className="mt-4 text-right text-[11px] text-[#71717a]">
-                    Guía Visual de Teoría · Fase 1 · Paso {padStep} de 420
+                  {/* Tabla rápida del 1 al 20 (cuando aplica) */}
+                  {multFactor !== null && (
+                    <div className="mt-5 rounded-xl border border-[#292736] bg-[#1b1a23] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#f472b6]">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#831843] text-[11px] text-[#f9a8d4]">★</span>
+                          <span>Tabla Rápida del {multFactor} (del 1 al 20)</span>
+                        </div>
+                        <span className="text-[11px] text-[#8b879e]">Columna 1: del 1 al 10 · Columna 2: del 11 al 20</span>
+                      </div>
+                      <div className="mt-3 grid grid-cols-1 gap-x-5 gap-y-1.5 font-mono text-xs sm:grid-cols-2">
+                        {Array.from({ length: 10 }, (_, idx) => {
+                          const leftN = idx + 1;
+                          const rightN = idx + 11;
+                          return (
+                            <div key={leftN} className="contents">
+                              <div className="flex items-center justify-between rounded-lg border border-[#262433] bg-[#14131b] px-3 py-1.5">
+                                <span>
+                                  <span className="text-[#c4b5fd]">{multFactor} × {String(leftN).padStart(2, ' ')}</span>
+                                  <span className="mx-1.5 text-[#52525b]">=</span>
+                                  <strong className="text-[#86efac]">{multFactor * leftN}</strong>
+                                </span>
+                                <span className="text-[11px] text-[#9ca3af]">({getTrickHint(multFactor, leftN)})</span>
+                              </div>
+                              <div className="flex items-center justify-between rounded-lg border border-[#262433] bg-[#14131b] px-3 py-1.5">
+                                <span>
+                                  <span className="text-[#c4b5fd]">{multFactor} × {rightN}</span>
+                                  <span className="mx-1.5 text-[#52525b]">=</span>
+                                  <strong className="text-[#86efac]">{multFactor * rightN}</strong>
+                                </span>
+                                <span className="text-[11px] text-[#9ca3af]">({getTrickHint(multFactor, rightN)})</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Ejemplos aplicados en tarjetas numeradas */}
+                  <div className="mt-5 rounded-xl border border-[#292736] bg-[#1b1a23] p-4">
+                    <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#fbbf24]">
+                      <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#78350f] text-[11px] text-[#fcd34d]">3</span>
+                      <span>Ejemplos Cotidianos Paso a Paso</span>
+                    </div>
+                    <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                      {lessonData.examples.map((ex, idx) => (
+                        <div key={idx} className="flex items-start gap-2.5 rounded-lg border border-[#262433] bg-[#14131b] p-3 text-xs leading-relaxed text-[#e4e4e7]">
+                          <span className="mt-0.5 rounded bg-[#272534] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#c4b5fd]">
+                            0{idx + 1}
+                          </span>
+                          <span>{ex}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Alerta de precisión */}
+                  <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#3f2329] bg-[#211519] px-4 py-3 text-xs text-[#fecdd3]">
+                    <span>
+                      <strong>Antes de ir a Practicar:</strong> Explica este tema en voz alta con tus propias palabras y detecta cualquier error de signo o lectura en los juegos.
+                    </span>
                   </div>
                 </div>
               </TheoryCanvasViewer>
@@ -1313,6 +1395,7 @@ export function TopicStudioModal({
     </div>
   );
 }
+
 
 
 
