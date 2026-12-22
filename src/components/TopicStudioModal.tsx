@@ -766,9 +766,9 @@ export function TopicStudioModal({
         {(
           [
             { id: 'estudiar' as const, label: '1. Teoría', done: Boolean(prog.studied), locked: false },
-            { id: 'practicar' as const, label: '2. Práctica', done: Boolean(prog.practiced), locked: !prog.studied && !isMastered },
-            { id: 'minijuegos' as const, label: '3. Juegos', done: Boolean(prog.g1 || prog.g2), locked: !prog.practiced && !isMastered },
-            { id: 'repasar' as const, label: '4. Examen', done: Boolean(prog.passedAt), locked: !(prog.g1 || prog.g2) && !isMastered },
+            { id: 'practicar' as const, label: '2. Práctica', done: Boolean(prog.practiced), locked: false },
+            { id: 'minijuegos' as const, label: '3. Juegos', done: Boolean(prog.g1 || prog.g2), locked: false },
+            { id: 'repasar' as const, label: '4. Repaso Errores', done: Boolean(prog.passedAt), locked: false },
           ] as const
         ).map((item) => {
           const active = tab === item.id;
@@ -1258,6 +1258,7 @@ export function TopicStudioModal({
     </div>
   );
 }
+
 
 
 
