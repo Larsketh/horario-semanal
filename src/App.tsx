@@ -241,7 +241,7 @@ export default function App() {
       const slot = resolvedSlots[slotKey];
 
       // Si es hoy Lunes 14 (Semana 1, colIdx === 0), abre la guía de Introducción
-      if (selectedWeekIdx === 0 && colIdx === 0) {
+      if (false) {
         setModal({
           kind: 'plan',
         });
@@ -445,7 +445,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setModal({ kind: 'plan' })}
+              style={{ display: 'none' }} onClick={() => setModal({ kind: 'plan' })}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#3b285c] bg-[#1e1830] px-3.5 py-2 text-xs font-bold text-[#f5d0fe] transition hover:border-[#e879f9]"
             >
               <Calendar className="h-3.5 w-3.5" />
@@ -778,7 +778,7 @@ export default function App() {
             }
           />
         )}
-        {modal.kind === 'plan' && (
+        {false && modal.kind === 'plan' && (
           <PlanModal checkedMap={planMap} onToggleGoal={handleTogglePlan} />
         )}
         {modal.kind === 'stats' && (
@@ -805,6 +805,7 @@ export default function App() {
       )}    </div>
   );
 }
+
 
 
 
