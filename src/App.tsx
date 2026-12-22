@@ -161,20 +161,7 @@ export default function App() {
     [temarioMap, pinMap, selectedWeekIdx],
   );
 
-  const maxUnlockedWeekIdx = useMemo(() => {
-    let unlocked = 0;
-    for (let w = 0; w < TOTAL_SCHEDULE_WEEKS - 1; w++) {
-      const slots = resolveWeeklyTemarioSlots(temarioMap, pinMap, w);
-      const steps = Array.from(new Set(Object.values(slots).map((s) => s.step)));
-      const allDone = steps.length === 0 || steps.every((st) => Boolean(temarioMap[`step_${st}`]));
-      if (allDone) {
-        unlocked = w + 1;
-      } else {
-        break;
-      }
-    }
-    return unlocked;
-  }, [temarioMap, pinMap]);
+  const maxUnlockedWeekIdx = TOTAL_SCHEDULE_WEEKS - 1;
 
   useEffect(() => {
     if (selectedWeekIdx > maxUnlockedWeekIdx) {
@@ -782,6 +769,7 @@ export default function App() {
       )}    </div>
   );
 }
+
 
 
 
