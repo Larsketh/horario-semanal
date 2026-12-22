@@ -123,10 +123,10 @@ export function ScheduleGrid({
 
                     if (slot) { if (dayDates?.[colIdx]?.isoDate === '2026-12-14') { kicker = '🎒 Hoy · Preparación'; mainTitle = row.startMin === 480 ? 'Bienvenida e Introducción' : row.startMin === 545 ? 'Conoce tu Ruta' : 'Todo listo para mañana'; subTitle = 'Prepara tu cuaderno; mañana martes 15 arrancamos'; ariaTitle = mainTitle; } else if (slot.mode === 'practice' && slot.practiceSteps.length > 0) {
                         const nums = slot.practiceSteps.map((s) => `#${s.step}`).join(' + ');
-                        kicker = `🔁 Práctica del día${slot.isCompleted ? ' · ✔' : ''}`;
+                        kicker = `🔁 Sesión 3 · Sin ver${slot.isCompleted ? ' · ✔' : ''}`;
                         mainTitle = `Refuerzo ${nums}`;
                         subTitle = slot.practiceSteps.map((s) => s.title).join(' · ');
-                        ariaTitle = `Práctica del día ${nums}: ${subTitle}`;
+                        ariaTitle = `Sesión 3 · Sin ver ${nums}: ${subTitle}`;
                       } else if (slot.primaryStep) {
                         const ps = slot.primaryStep;
                         kicker = `${ps.emoji} #${ps.step} · ${slot.mode === 'manual' ? 'Fijado' : 'Automático'}${slot.isCompleted ? ' · ✔' : ''}`;
@@ -235,5 +235,6 @@ export function ScheduleGrid({
     </div>
   );
 }
+
 
 
