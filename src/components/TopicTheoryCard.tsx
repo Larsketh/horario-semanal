@@ -191,12 +191,17 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="rounded-xl border border-[#272536] bg-[#191822] p-3.5">
-            <div className="text-[11px] font-extrabold uppercase text-[#f472b6]">🔁 4. Repeticiones</div>
+            <div className="text-[11px] font-extrabold uppercase text-[#f472b6]">🔁 4. Repeticiones (Toca al terminar cada ronda)</div>
             <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[11px] font-bold">
               <button type="button" onClick={(e) => { e.stopPropagation(); setReps((r) => ({ ...r, guia: Math.min(3, r.guia + 1) })); }} className="rounded-lg border border-[#3b285c] bg-[#272534] px-2.5 py-1 text-[#93c5fd] transition active:scale-95">Con guía: {reps.guia}/3 {reps.guia >= 3 ? '✔' : ''}</button>
               <button type="button" onClick={(e) => { e.stopPropagation(); setReps((r) => ({ ...r, solo: Math.min(5, r.solo + 1) })); }} className="rounded-lg border border-[#3b285c] bg-[#272534] px-2.5 py-1 text-[#c4b5fd] transition active:scale-95">Solo: {reps.solo}/5 {reps.solo >= 5 ? '✔' : ''}</button>
               <button type="button" onClick={(e) => { e.stopPropagation(); setReps((r) => ({ ...r, mix: Math.min(3, r.mix + 1) })); }} className="rounded-lg border border-[#3b285c] bg-[#272534] px-2.5 py-1 text-[#f0abfc] transition active:scale-95">Mezclado: {reps.mix}/3 {reps.mix >= 3 ? '✔' : ''}</button>
             </div>
+            <ul className="mt-2.5 space-y-1 text-[11px] leading-snug text-[#a1a1aa]">
+              <li><strong className="text-[#93c5fd]">• Con guía (0/3):</strong> Hazlo 3 veces mirando la tabla o ejemplos.</li>
+              <li><strong className="text-[#c4b5fd]">• Solo (0/5):</strong> Tapa respuestas con <kbd className="rounded bg-[#272534] px-1 text-[#e4e4e7]">Ctrl</kbd> y dilo 5 veces sin ver.</li>
+              <li><strong className="text-[#f0abfc]">• Mezclado (0/3):</strong> Practica en desorden o minijuegos 3 veces.</li>
+            </ul>
           </div>
           <div className={`rounded-xl border p-3.5 transition-all duration-500 ${learned ? 'border-emerald-400 bg-emerald-950/50' : 'border-[#14532d] bg-[#0f2419]'}`}>
             <div className="text-[11px] font-extrabold uppercase text-[#86efac]">{learned ? '🏆 ¡Tema Dominado!' : '✅ 5. Criterio de dominio'}</div>
@@ -207,4 +212,5 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
     </div>
   );
 }
+
 
