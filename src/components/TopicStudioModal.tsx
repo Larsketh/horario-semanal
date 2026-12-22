@@ -1,4 +1,5 @@
-﻿import { TheoryCanvasViewer } from './TheoryCanvasViewer';
+﻿import { TopicTheoryCard } from './TopicTheoryCard';
+import { TheoryCanvasViewer } from './TheoryCanvasViewer';
 import { AVAILABLE_PDF_STEPS } from '../utils/pdfManifest';
 import { getVisualDiagramForStep } from '../utils/visualScienceHelper';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -96,6 +97,8 @@ export function TopicStudioModal({
   const prog: TopicStepProgress = topicStudyState[stepKey] ?? { errs: [] };
   const mastery = getTopicMasteryStatus(prog, isMastered);
 
+  const [hiddenSections, setHiddenSections] = useState<Record<string, boolean>>({});
+  const [repDone, setRepDone] = useState<Record<string, number>>({ guia: 0, solo: 0, mix: 0 });
   const [tab, setTab] = useState<StudioTab>(initialTab);
   const [showPicker, setShowPicker] = useState(false);
   const [pickerStageId, setPickerStageId] = useState<string>(
@@ -792,108 +795,9 @@ export function TopicStudioModal({
       {/* TAB 1: ESTUDIAR */}
       {tab === 'estudiar' && (
         <div className="space-y-3 rounded-xl border border-[#2e2447] bg-[#14121e] p-4">
-          {(() => {
-            const lessonData = getTopicLesson(step);
-            const diagram = getVisualDiagramForStep(step);
-            const padStep = String(step).padStart(2, '0');
-            const m = stepMeta?.title.match(/Tabla del (\d+)/i);
-            const f = m ? Number(m[1]) : null;
-            return (
-              <TheoryCanvasViewer step={step} title={stepMeta ? `#${step} · ${stepMeta.title}` : `Tema #${step}`}>
-                <div className="mx-auto max-w-4xl select-none bg-[#121118] p-5 text-[#e4e4e7] md:p-8">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#262436] pb-3">
-                    <div>
-                      <span className="rounded-full border border-[#4c1d95] bg-[#1c1530] px-2.5 py-0.5 text-[11px] font-bold text-[#c4b5fd]">{stepMeta?.stageName ?? 'Fase 1'}</span>
-                      <h2 className="mt-1 text-2xl font-black text-white"><span className="mr-2 font-mono text-[#a855f7]">{padStep}.</span>{stepMeta?.title ?? `Tema #${step}`}</h2>
-                    </div>
-                    <span className="rounded-lg border border-[#2a2738] bg-[#191722] px-3 py-1 font-mono text-xs font-bold text-[#f0abfc]">Paso {padStep} / 420</span>
-                  </div>
-
-                  {/* 1. Qué hacer paso a paso */}
-                  <div className="mt-4 rounded-xl border border-[#272536] bg-[#191822] p-3.5">
-                    <div className="text-[11px] font-extrabold uppercase text-[#38bdf8]">🛠️ 1. Qué hacer paso a paso</div>
-                    <div className="mt-2.5 grid gap-2 sm:grid-cols-3 text-xs">
-                      <div className="rounded-lg border border-[#242232] bg-[#13121a] p-2.5"><span className="font-mono font-bold text-[#38bdf8]">PASO 1 →</span> <span className="text-[#e4e4e7]">Detecta los datos y la incógnita.</span></div>
-                      <div className="rounded-lg border border-[#242232] bg-[#13121a] p-2.5"><span className="font-mono font-bold text-[#a855f7]">PASO 2 →</span> <span className="text-[#e4e4e7]">{lessonData.otherWay}</span></div>
-                      <div className="rounded-lg border border-[#242232] bg-[#13121a] p-2.5"><span className="font-mono font-bold text-[#34d399]">PASO 3 ✔</span> <span className="text-[#e4e4e7]">Verifica el resultado al revés.</span></div>
-                    </div>
-                  </div>
-
-                  {/* 2. Fijo (Memorizar) vs Qué cambia */}
-                  <div className="mt-3.5 grid gap-3 md:grid-cols-2">
-                    <div className="rounded-xl border border-[#3b285c] bg-[#1b1629] p-3.5">
-                      <div className="text-[11px] font-extrabold uppercase text-[#f0abfc]">🔒 2. Fijo (Lo que SÍ memorizas)</div>
-                      <p className="mt-1.5 text-xs font-semibold leading-relaxed text-white">{lessonData.keyRule}</p>
-                    </div>
-                    <div className="rounded-xl border border-[#272536] bg-[#191822] p-3.5">
-                      <div className="text-[11px] font-extrabold uppercase text-[#fbbf24]">🔄 3. Qué cambia en cada ejercicio</div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#d4d4d8]">{lessonData.whatChanges}</p>
-                    </div>
-                  </div>
-
-                  {/* Diagrama visual o Tabla rápida */}
-                  {diagram && (
-                    <div className="mt-3.5 rounded-xl border border-[#272536] bg-[#191822] p-3.5">
-                      <div className="text-[11px] font-extrabold uppercase text-[#f472b6]">{diagram.title}</div>
-                      <div className="mt-2 space-y-1.5 font-mono text-xs">
-                        {diagram.steps.map((st, idx) => (
-                          <div key={idx} className="flex flex-wrap items-center justify-between gap-2 rounded bg-[#13121a] px-3 py-1.5">
-                            <span className="font-bold text-[#93c5fd]">{st.left}</span>
-                            <span className="font-black text-[#e879f9]">{st.arrow}</span>
-                            <span className="font-bold text-[#86efac]">{st.right}</span>
-                            <span className="text-[11px] text-[#a1a1aa]">{st.note}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {f !== null && (
-                    <div className="mt-3.5 rounded-xl border border-[#272536] bg-[#191822] p-3.5">
-                      <div className="text-[11px] font-extrabold uppercase text-[#f472b6]">📊 Tabla Visual del {f} (1 al 20)</div>
-                      <div className="mt-2 grid grid-cols-1 gap-1.5 font-mono text-xs sm:grid-cols-2">
-                        {Array.from({ length: 10 }, (_, i) => (
-                          <div key={i} className="contents">
-                            <div className="flex justify-between rounded bg-[#13121a] px-3 py-1"><span className="text-[#c4b5fd]">{f} × {i + 1}</span><strong className="text-[#86efac]">= {f * (i + 1)}</strong></div>
-                            <div className="flex justify-between rounded bg-[#13121a] px-3 py-1"><span className="text-[#c4b5fd]">{f} × {i + 11}</span><strong className="text-[#86efac]">= {f * (i + 11)}</strong></div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Ejemplos visuales */}
-                  <div className="mt-3.5 rounded-xl border border-[#272536] bg-[#191822] p-3.5">
-                    <div className="text-[11px] font-extrabold uppercase text-[#c4b5fd]">🎯 Ejemplos en Acción</div>
-                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                      {lessonData.examples.map((ex, idx) => (
-                        <div key={idx} className="rounded bg-[#13121a] px-3 py-1.5 text-xs text-[#e4e4e7]"><strong className="mr-1.5 font-mono text-[#c4b5fd]">0{idx + 1}.</strong>{ex}</div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* 4 y 5. Repeticiones + Criterio de dominio */}
-                  <div className="mt-3.5 grid gap-3 md:grid-cols-2">
-                    <div className="rounded-xl border border-[#272536] bg-[#191822] p-3.5">
-                      <div className="text-[11px] font-extrabold uppercase text-[#f472b6]">🔁 4. Cuántas veces repetir (En Juegos)</div>
-                      <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[11px] font-bold">
-                        <span className="rounded-lg bg-[#272534] px-2.5 py-1 text-[#93c5fd]">3× Con ejemplo</span>
-                        <span className="rounded-lg bg-[#272534] px-2.5 py-1 text-[#c4b5fd]">5× Solo sin ayuda</span>
-                        <span className="rounded-lg bg-[#272534] px-2.5 py-1 text-[#f0abfc]">3× Mezclado</span>
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-[#14532d] bg-[#0f2419] p-3.5">
-                      <div className="text-[11px] font-extrabold uppercase text-[#86efac]">✅ 5. Cómo saber que ya lo sé</div>
-                      <ul className="mt-1.5 space-y-1 text-xs text-[#dcfce7]">
-                        <li>✔ Lo explicas en 10 segundos con palabras simples.</li>
-                        <li>✔ Resuelves 5 seguidos sin mirar la ficha ni dudar.</li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </TheoryCanvasViewer>
-            );
-          })()}
+          <TheoryCanvasViewer step={step} title={stepMeta ? `#${step} · ${stepMeta.title}` : `Tema #${step}`}>
+            <TopicTheoryCard step={step} stepMeta={stepMeta} mastered={prog.mastered} />
+          </TheoryCanvasViewer>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
 
@@ -1354,6 +1258,8 @@ export function TopicStudioModal({
     </div>
   );
 }
+
+
 
 
 
