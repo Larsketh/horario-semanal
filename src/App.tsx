@@ -1,7 +1,7 @@
 ﻿import { onAuthStateChanged, type User } from 'firebase/auth';
 import { Cloud, LogIn, LogOut } from 'lucide-react';
 import { AuthModal } from './components/AuthModal';
-import { auth, logoutCloud, pullUserProgressFromCloud } from './utils/firebaseCloud';
+import { auth, logoutCloud, pullUserProgressFromCloud, pushAllLocalProgressToCloud } from './utils/firebaseCloud';
 import { STORAGE_KEYS } from './utils/storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, BookOpen, Calendar, ChevronLeft, ChevronRight, Download, RotateCcw } from 'lucide-react';
@@ -170,6 +170,20 @@ export default function App() {
   }, [selectedWeekIdx, maxUnlockedWeekIdx]);
   const activeStage = useMemo(() => getActiveStageSummary(temarioMap), [temarioMap]);
 
+  const handleResetProgress = useCallback(async () => {
+    const ok = window.confirm('¿Seguro que deseas reiniciar TODO tu progreso, estrellas y porcentajes a 0%? Esta acción borrará el avance local y en la nube.');
+    if (!ok) return;
+    for (const k of STORAGE_KEYS) {
+      window.localStorage.removeItem(k);
+    }
+    reloadAllFromStorage();
+    setSelectedWeekIdx(0);
+    if (cloudUser) {
+      await pushAllLocalProgressToCloud(cloudUser, STORAGE_KEYS);
+    }
+    setDownloadToast('Progreso reiniciado al 0%.');
+    window.setTimeout(() => setDownloadToast(null), 3500);
+  }, [cloudUser, reloadAllFromStorage]);
   const handleDownloadHtml = useCallback(() => {
     const html = generateStandaloneHtml();
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -477,6 +491,15 @@ export default function App() {
             )}
             <button
               type="button"
+              onClick={handleResetProgress}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs font-bold text-rose-200 transition hover:border-rose-400 hover:bg-rose-900/40"
+              title="Reiniciar todos los porcentajes y progreso a 0%"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reiniciar 0%</span>
+            </button>
+            <button
+              type="button"
               onClick={handleDownloadHtml}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#3b285c] bg-[#1e1830] px-3 py-2 text-xs font-bold text-[#c4b5fd] transition hover:border-[#e879f9]"
               title="Descargar copia en HTML"
@@ -769,6 +792,7 @@ export default function App() {
       )}    </div>
   );
 }
+
 
 
 
