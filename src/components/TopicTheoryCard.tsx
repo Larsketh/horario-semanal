@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { getTopicLesson } from '../utils/topicEngine';
 import { getVisualDiagramForStep } from '../utils/visualScienceHelper';
 import type { TemarioFlatStep } from '../utils/temarioSchedule';
@@ -15,11 +15,32 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
   const totalReps = reps.guia + reps.solo + reps.mix;
   const learned = mastered || totalReps >= 11;
 
-  const toggleHideMode = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const toggleHideMode = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     setHideAnswers((prev) => !prev);
     setRevealed({});
   };
+
+  useEffect(() => {
+    let ctrlSolo = false;
+    const onDown = (e: KeyboardEvent) => {
+      if (e.key === 'Control' && !e.repeat) ctrlSolo = true;
+      else ctrlSolo = false;
+    };
+    const onUp = (e: KeyboardEvent) => {
+      if (e.key === 'Control' && ctrlSolo) {
+        ctrlSolo = false;
+        setHideAnswers((prev) => !prev);
+        setRevealed({});
+      }
+    };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    return () => {
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+    };
+  }, []);
 
   const revealKey = (key: string) => (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -63,7 +84,7 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
               hideAnswers ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'border border-[#4c1d95] bg-[#241b3a] text-[#f0abfc] hover:bg-[#7c3aed] hover:text-white'
             }`}
           >
-            {hideAnswers ? '👁️ Mostrar todo' : '🙈 Tapar respuestas para practicar'}
+            {hideAnswers ? '👁️ Mostrar todo' : '🙈 Tapar respuestas (o tecla Ctrl)'}
           </button>
         </div>
       </div>
@@ -186,3 +207,4 @@ export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; st
     </div>
   );
 }
+
