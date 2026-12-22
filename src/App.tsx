@@ -765,6 +765,14 @@ export default function App() {
             initialMode={modal.initialMode}
             satScores={satScores}
             onSaveScore={handleSaveSatScore}
+            weekStep={selectedWeekIdx + 1}
+            onApproveWeek={(st: number) => {
+              setTemarioMap((prev) => {
+                const next = { ...prev, [`step_${st}`]: true };
+                lsSet('temario_prog_v1', next);
+                return next;
+              });
+            }}
           />
         )}
         {modal.kind === 'basic' && <BasicLessonModal cellTitle={modal.cellTitle} />}
@@ -805,6 +813,7 @@ export default function App() {
       )}    </div>
   );
 }
+
 
 
 
