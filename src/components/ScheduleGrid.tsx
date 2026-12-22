@@ -121,19 +121,19 @@ export function ScheduleGrid({
                     let subTitle = cell.subtitle ?? '';
                     let ariaTitle = cell.title;
 
-                    if (slot) { if (dayDates?.[colIdx]?.isoDate === '2026-12-14') { kicker = '🎒 Hoy · Preparación'; mainTitle = row.startMin === 480 ? 'Bienvenida e Introducción' : row.startMin === 545 ? 'Conoce tu Ruta' : 'Todo listo para mañana'; subTitle = 'Prepara tu cuaderno; mañana martes 15 arrancamos'; ariaTitle = mainTitle; } else if (slot.mode === 'practice' && slot.practiceSteps.length > 0) {
+                    if (slot) { if (false) { kicker = '🎒 Hoy · Preparación'; mainTitle = row.startMin === 480 ? 'Bienvenida e Introducción' : row.startMin === 545 ? 'Conoce tu Ruta' : 'Todo listo para mañana'; subTitle = 'Prepara tu cuaderno; mañana martes 15 arrancamos'; ariaTitle = mainTitle; } else if (slot.mode === 'practice' && slot.practiceSteps.length > 0) {
                         const nums = slot.practiceSteps.map((s) => `#${s.step}`).join(' + ');
-                        kicker = `🔁 Sesión 3 · Sin ver${slot.isCompleted ? ' · ✔' : ''}`;
+                        kicker = `🔁 3 · Minijuegos y Reto${slot.isCompleted ? ' · ✔' : ''}`;
                         mainTitle = `Refuerzo ${nums}`;
                         subTitle = slot.practiceSteps.map((s) => s.title).join(' · ');
-                        ariaTitle = `Sesión 3 · Sin ver ${nums}: ${subTitle}`;
+                        ariaTitle = `3 · Minijuegos y Reto ${nums}: ${subTitle}`;
                       } else if (slot.primaryStep) {
                         const ps = slot.primaryStep;
                         kicker = `${ps.emoji} #${ps.step} · ${slot.mode === 'manual' ? 'Fijado' : (row.startMin === 480 ? '1 · Teoría y Lógica' : row.startMin === 545 ? '2 · Memoria Sin Ver (Ctrl)' : '3 · Minijuegos y Reto')}${slot.isCompleted ? ' · ✔' : ''}`;
                         mainTitle = ps.title;
                         subTitle = ps.stageName;
                         ariaTitle = `Paso ${ps.step}: ${ps.title}`;
-                      } else if (dayDates?.[colIdx]?.isoDate === '2026-12-14') {
+                      } else if (false) {
                         if (row.startMin === 480) {
                           kicker = '🎒 Hoy · Preparación';
                           mainTitle = 'Bienvenida e Introducción';
@@ -235,6 +235,7 @@ export function ScheduleGrid({
     </div>
   );
 }
+
 
 
 
