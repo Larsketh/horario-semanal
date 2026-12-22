@@ -1,6 +1,6 @@
 ﻿import { useEffect, useRef, useState } from 'react';
-import { buildTopicQuestion } from '../utils/topicEngine';
-import { ALL_TEMARIO_STEPS } from '../utils/temarioSchedule';
+import { buildTopicQuiz } from '../utils/topicEngine';
+import { getTemarioStepByNumber } from '../utils/temarioSchedule';
 import type { SatScoreRecord, WeeklyQuestion } from '../utils/types';
 
 interface WeeklyFail {
@@ -38,7 +38,7 @@ export function WeeklyTestModal({
   const onSaveScoreRef = useRef(onSaveScore);
   onSaveScoreRef.current = onSaveScore;
 
-  const stepMeta = ALL_TEMARIO_STEPS.find((s) => s.step === weekStep);
+  const stepMeta = getTemarioStepByNumber(weekStep);
   const topicTitle = stepMeta ? `#${stepMeta.step} · ${stepMeta.title}` : `Tema #${weekStep}`;
 
   useEffect(() => {
@@ -72,15 +72,12 @@ export function WeeklyTestModal({
   }, [mode]);
 
   const startTest = () => {
-    const qs: WeeklyQuestion[] = Array.from({ length: 20 }, (_, i) => {
-      const tq = buildTopicQuestion(weekStep, i + 1);
-      return {
-        cat: topicTitle,
-        q: tq.prompt,
-        opts: tq.options.map((o) => o.value),
-        ans: tq.answer,
-      };
-    });
+    const qs: WeeklyQuestion[] = buildTopicQuiz(weekStep, 20).map((tq) => ({
+      cat: topicTitle,
+      q: tq.prompt,
+      opts: tq.options.map((o) => o.value),
+      ans: tq.answer,
+    }));
     setQuestions(qs);
     setIdx(0);
     scoreRef.current = 0;
@@ -220,3 +217,4 @@ export function WeeklyTestModal({
     </div>
   );
 }
+
