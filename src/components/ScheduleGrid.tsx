@@ -59,7 +59,7 @@ export function ScheduleGrid({
                 <th
                   key={day.jsDay}
                   data-day={day.jsDay}
-                  className={`sticky top-0 z-20 border-b-2 border-r border-[#2c263d] px-2.5 py-2.5 text-center text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                  className={`sticky top-0 z-20 border-b-2 border-r border-[#2c263d] px-3 py-3.5 text-center text-xs font-extrabold uppercase tracking-wider transition-colors ${
                     isToday
                       ? 'border-b-[#f0abfc] bg-gradient-to-b from-[#581c87] to-[#3b0764] text-white'
                       : 'border-b-[#3b285c] bg-gradient-to-b from-[#171226] to-[#111018] text-[#e879f9]'
@@ -178,7 +178,7 @@ export function ScheduleGrid({
                           className="flex h-full w-full flex-col items-center justify-center border border-transparent px-2.5 py-2 text-center transition hover:border-[#e879f9] hover:bg-[#9333ea]/35"
                         >
                           {isNowCell && (
-                            <span className="mb-1 inline-block rounded bg-[#e879f9] px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#140a24]">
+                            <span className="mb-1 inline-block rounded bg-[#e879f9] px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-[#140a24]">
                               AHORA
                             </span>
                           )}
@@ -191,7 +191,7 @@ export function ScheduleGrid({
                             {mainTitle}
                           </span>
                           {subTitle && (
-                            <span className="mt-0.5 line-clamp-1 block text-[11px] text-[#c4b5fd]">
+                            <span className="mt-0.5 line-clamp-1 block text-xs text-[#c4b5fd]">
                               {subTitle}
                             </span>
                           )}
@@ -206,7 +206,7 @@ export function ScheduleGrid({
                       className={`border-b border-r border-[#2c263d] px-3 py-2.5 text-center align-middle ${tagSurface || zebraBg} ${tdHighlight}`}
                     >
                       {isNowCell && (
-                        <span className="mb-1 inline-block rounded bg-[#e879f9] px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#140a24]">
+                        <span className="mb-1 inline-block rounded bg-[#e879f9] px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-[#140a24]">
                           AHORA
                         </span>
                       )}
@@ -235,6 +235,7 @@ export function ScheduleGrid({
     </div>
   );
 }
+
 
 
 
