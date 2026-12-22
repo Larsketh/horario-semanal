@@ -1,4 +1,20 @@
-﻿  return (
+﻿import { useState } from 'react';
+import { getTopicLesson } from '../utils/topicEngine';
+import { getVisualDiagramForStep } from '../utils/visualScienceHelper';
+import type { TemarioFlatStep } from '../utils/temarioSchedule';
+
+export function TopicTheoryCard({ step, stepMeta, mastered }: { step: number; stepMeta?: TemarioFlatStep | null; mastered: boolean }) {
+  const [hide, setHide] = useState<Record<string, boolean>>({});
+  const [reps, setReps] = useState({ guia: 0, solo: 0, mix: 0 });
+  const lesson = getTopicLesson(step);
+  const diagram = getVisualDiagramForStep(step);
+  const padStep = String(step).padStart(2, '0');
+  const m = stepMeta?.title.match(/Tabla del (\d+)/i);
+  const f = m ? Number(m[1]) : null;
+  const totalReps = reps.guia + reps.solo + reps.mix;
+  const learned = mastered || totalReps >= 11;
+  const toggle = (k: string) => (e: React.MouseEvent) => { e.stopPropagation(); setHide((p) => ({ ...p, [k]: !p[k] })); };
+  return (
     <div className="mx-auto max-w-4xl select-none bg-[#121118] p-5 text-[#e4e4e7] transition-all duration-300 md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#262436] pb-3">
         <div>
@@ -102,3 +118,4 @@
     </div>
   );
 }
+
