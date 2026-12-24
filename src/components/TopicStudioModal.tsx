@@ -51,6 +51,7 @@ interface TopicStudioModalProps {
   onUnpinSlot: (slotKey: string) => void;
   onAddLog: (entry: Omit<LogEntry, 'ts'>) => void;
   onOpenClassicInteractive?: (linked: LinkedInteractive) => void;
+  readOnly?: boolean;
 }
 
 interface PracticeFail {
@@ -88,6 +89,7 @@ export function TopicStudioModal({
   onUnpinSlot,
   onAddLog,
   onOpenClassicInteractive,
+  readOnly = false,
 }: TopicStudioModalProps) {
   const stepMeta = useMemo(() => getTemarioStepByNumber(step), [step]);
   const lesson = useMemo(() => getTopicLesson(step), [step]);
@@ -766,9 +768,9 @@ export function TopicStudioModal({
         {(
           [
             { id: 'estudiar' as const, label: '1. Teoría', done: Boolean(prog.studied), locked: false },
-            { id: 'practicar' as const, label: '2. Práctica', done: Boolean(prog.practiced), locked: false },
-            { id: 'minijuegos' as const, label: '3. Juegos', done: Boolean(prog.g1 || prog.g2), locked: false },
-            { id: 'repasar' as const, label: '4. Repaso Errores', done: Boolean(prog.passedAt), locked: false },
+            { id: 'practicar' as const, label: '2. Práctica', done: Boolean(prog.practiced), locked: readOnly },
+            { id: 'minijuegos' as const, label: '3. Juegos', done: Boolean(prog.g1 || prog.g2), locked: readOnly },
+            { id: 'repasar' as const, label: '4. Repaso Errores', done: Boolean(prog.passedAt), locked: readOnly },
           ] as const
         ).map((item) => {
           const active = tab === item.id;
@@ -796,7 +798,7 @@ export function TopicStudioModal({
       {tab === 'estudiar' && (
         <div className="space-y-3 rounded-xl border border-[#2e2447] bg-[#14121e] p-4">
           <TheoryCanvasViewer step={step} title={stepMeta ? `#${step} · ${stepMeta.title}` : `Tema #${step}`}>
-            <TopicTheoryCard step={step} stepMeta={stepMeta} mastered={prog.mastered} />
+            <TopicTheoryCard step={step} stepMeta={stepMeta} mastered={isMastered} reps={prog.reps} readOnly={readOnly} onChangeReps={(nextReps) => !readOnly && onUpdateTopicProgress(step, { ...prog, reps: nextReps })} />
           </TheoryCanvasViewer>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -1258,6 +1260,8 @@ export function TopicStudioModal({
     </div>
   );
 }
+
+
 
 
 

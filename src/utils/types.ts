@@ -1,4 +1,4 @@
-export type CellTag = 'study' | 'free' | 'exercise' | 'clean' | 'sleep' | 'neutral';
+﻿export type CellTag = 'study' | 'free' | 'exercise' | 'clean' | 'sleep' | 'neutral';
 
 export interface ScheduleCell {
   tag: CellTag;
@@ -64,6 +64,7 @@ export interface RutaTopicProgress {
   revIdx?: number;
   nextReview?: number;
   lastStars?: number;
+  reps?: { guia: number; solo: number; mix: number };
 }
 
 export type RutaState = Partial<Record<TemaId, RutaTopicProgress>>;
@@ -219,9 +220,11 @@ export interface TopicStepProgress {
   revIdx?: number;
   nextReview?: number;
   lastStars?: number;
+  reps?: { guia: number; solo: number; mix: number };
   errs: TopicSavedError[];
 }
 
 export type TopicStudyState = Record<string, TopicStepProgress>;
+
 
 

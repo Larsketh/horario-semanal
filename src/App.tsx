@@ -1,6 +1,7 @@
 ﻿import { onAuthStateChanged, type User } from 'firebase/auth';
-import { Cloud, LogIn, LogOut } from 'lucide-react';
+import { Cloud, Lock, LogIn, LogOut } from 'lucide-react';
 import { AuthModal } from './components/AuthModal';
+import { PrivateGate } from './components/PrivateGate';
 import { auth, logoutCloud, pullUserProgressFromCloud, pushAllLocalProgressToCloud } from './utils/firebaseCloud';
 import { STORAGE_KEYS } from './utils/storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -79,6 +80,7 @@ type ActiveModal =
   | { kind: 'stats' };
 
 export default function App() {
+  const [unlocked, setUnlocked] = useState<boolean>(() => sessionStorage.getItem('horario_unlocked_v1') === '1');
   const [now, setNow] = useState<Date>(() => new Date());
   const [studyProgress, setStudyProgress] = useState<StudyProgressState>(() =>
     loadStudyProgress(),
@@ -165,7 +167,7 @@ export default function App() {
     let unlocked = 0;
     for (let w = 0; w < TOTAL_SCHEDULE_WEEKS - 1; w++) {
       const slots = resolveWeeklyTemarioSlots(temarioMap, pinMap, w);
-      const steps = Array.from(new Set(Object.values(slots).map((s) => s.step)));
+      const steps = Array.from(new Set(Object.values(slots).map((s) => s.primaryStep?.step).filter((n): n is number => typeof n === "number")));
       const allDone = steps.length === 0 || steps.every((st) => Boolean(temarioMap[`step_${st}`]));
       if (allDone) {
         unlocked = w + 1;
@@ -176,11 +178,7 @@ export default function App() {
     return unlocked;
   }, [temarioMap, pinMap]);
 
-  useEffect(() => {
-    if (selectedWeekIdx > maxUnlockedWeekIdx) {
-      setSelectedWeekIdx(maxUnlockedWeekIdx);
-    }
-  }, [selectedWeekIdx, maxUnlockedWeekIdx]);
+  
   const activeStage = useMemo(() => getActiveStageSummary(temarioMap), [temarioMap]);
 
   const handleResetProgress = useCallback(async () => {
@@ -420,6 +418,10 @@ export default function App() {
     }
   })();
 
+  if (!unlocked) {
+    return <PrivateGate onUnlock={() => setUnlocked(true)} />;
+  }
+
   return (
     <div className="mx-auto max-w-[1420px] px-3 py-4 sm:px-5 sm:py-5">
       <div className="mb-4 rounded-2xl border border-[#2c263d] bg-[#141220] p-4 shadow-lg sm:p-5">
@@ -428,16 +430,13 @@ export default function App() {
             <h1 className="text-xl font-extrabold text-white sm:text-2xl">
               Horario Semanal
             </h1>
-            <p className="text-xs text-[#a19bb5]">
-              Toca cualquier materia para estudiar y aprobar su examen
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
             <button
               type="button"
               onClick={() => setModal({ kind: 'temario' })}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#7c3aed] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#6d28d9]"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#7c3aed] to-[#9333ea] text-white shadow-md shadow-purple-950/50 hover:shadow-purple-700/40 hover:brightness-110"
             >
               <BookOpen className="h-3.5 w-3.5" />
               <span>Temario ({temarioSummary.done}/{temarioSummary.total})</span>
@@ -446,7 +445,7 @@ export default function App() {
             <button
               type="button"
               style={{ display: 'none' }} onClick={() => setModal({ kind: 'plan' })}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#3b285c] bg-[#1e1830] px-3.5 py-2 text-xs font-bold text-[#f5d0fe] transition hover:border-[#e879f9]"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f5d0fe] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
             >
               <Calendar className="h-3.5 w-3.5" />
               <span>Plan</span>
@@ -455,7 +454,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setModal({ kind: 'stats' })}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#3b285c] bg-[#1e1830] px-3.5 py-2 text-xs font-bold text-[#f5d0fe] transition hover:border-[#e879f9]"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f5d0fe] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
             >
               <BarChart3 className="h-3.5 w-3.5" />
               <span>Notas</span>
@@ -465,7 +464,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setModal({ kind: 'repaso' })}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#c026d3] px-3.5 py-2 text-xs font-bold text-white transition hover:brightness-110"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#c026d3] to-[#e11d48] text-white shadow-md shadow-fuchsia-950/50 hover:brightness-110"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Repasar ({totalDueCount})</span>
@@ -473,7 +472,7 @@ export default function App() {
             )}
 
             {cloudUser ? (
-              <div onClick={() => setShowAuthModal(true)} title="Haz clic para asociar o editar tu número de celular" className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-bold text-emerald-200 hover:border-emerald-400">
+              <div onClick={() => setShowAuthModal(true)} title="Haz clic para asociar o editar tu número de celular" className="cursor-pointer inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-emerald-500/40 bg-emerald-950/40 text-emerald-200 shadow-sm hover:border-emerald-400 hover:bg-emerald-900/50">
                 <Cloud className="h-3.5 w-3.5 text-emerald-400" />
                 <span className="max-w-[105px] truncate">
                   {cloudUser.email || cloudUser.phoneNumber || 'Cuenta activa'}
@@ -496,7 +495,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setShowAuthModal(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#9333ea] to-[#c026d3] px-3.5 py-2 text-xs font-extrabold text-white shadow transition hover:brightness-110"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#9333ea] to-[#c026d3] font-extrabold text-white shadow-md hover:brightness-110"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 <span>Iniciar sesión</span>
@@ -505,16 +504,17 @@ export default function App() {
             <button
               type="button"
               onClick={handleResetProgress}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs font-bold text-rose-200 transition hover:border-rose-400 hover:bg-rose-900/40"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-rose-500/40 bg-rose-950/35 text-rose-200 shadow-sm hover:border-rose-400 hover:bg-rose-900/50 hover:text-white"
               title="Reiniciar todos los porcentajes y progreso a 0%"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reiniciar 0%</span>
             </button>
+            <button type="button" onClick={() => { void logoutCloud(); sessionStorage.removeItem('horario_unlocked_v1'); localStorage.removeItem('horario_trusted_device_v1'); setUnlocked(false); }} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f0abfc] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white" title="Bloquear pantalla"><Lock className="h-3.5 w-3.5" /><span>Bloquear</span></button>
             <button
               type="button"
               onClick={handleDownloadHtml}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#3b285c] bg-[#1e1830] px-3 py-2 text-xs font-bold text-[#c4b5fd] transition hover:border-[#e879f9]"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#c4b5fd] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
               title="Descargar copia en HTML"
             >
               <Download className="h-3.5 w-3.5" />
@@ -523,7 +523,6 @@ export default function App() {
 
             <div className="ml-1 text-right">
               <div className="font-mono text-sm font-extrabold text-[#f5d0fe]">{clock.time}</div>
-              <div className="text-[11px] capitalize text-[#a19bb5]">{clock.date}</div>
             </div>
           </div>
         </div>
@@ -539,7 +538,7 @@ export default function App() {
             <div className="mb-1 flex items-center justify-between text-xs">
               <span className="font-bold text-[#e2dff0]">
                 {activeStage.nextStep
-                  ? `Siguiente tema: #${activeStage.nextStep.step} ${activeStage.nextStep.title}`
+                  ? `Siguiente tema: Tema ${activeStage.nextStep.step} · ${activeStage.nextStep.title}`
                   : '¡Todos los temas aprobados!'}
               </span>
               <span className="shrink-0 whitespace-nowrap font-mono font-bold text-[#e879f9]">
@@ -569,15 +568,15 @@ export default function App() {
               value={selectedWeekIdx}
               onChange={(e) => {
                 const nextW = Number(e.target.value);
-                if (nextW <= maxUnlockedWeekIdx) setSelectedWeekIdx(nextW);
+                setSelectedWeekIdx(nextW);
               }}
               className="rounded-xl border border-[#3b285c] bg-[#1e1830] px-3 py-1.5 text-xs font-bold text-white"
             >
               {allWeekSummaries.map((ws) => {
-                const locked = ws.weekIdx > maxUnlockedWeekIdx;
+                const locked = false;
                 return (
                   <option key={ws.weekIdx} value={ws.weekIdx} disabled={locked}>
-                    {locked ? `🔒 Semana ${ws.weekNumber} · ${ws.dateRangeLabel}` : `Semana ${ws.weekNumber} · ${ws.dateRangeLabel}`}
+                    {locked ? `🔒 Semana ${ws.weekNumber} · Temas ${ws.stemSteps[0]?.step ?? 1} al ${ws.stemSteps[ws.stemSteps.length - 1]?.step ?? 1}` : `Semana ${ws.weekNumber} · Temas ${ws.stemSteps[0]?.step ?? 1} al ${ws.stemSteps[ws.stemSteps.length - 1]?.step ?? 1}`}
                   </option>
                 );
               })}
@@ -585,18 +584,18 @@ export default function App() {
 
             <button
               type="button"
-              disabled={selectedWeekIdx >= maxUnlockedWeekIdx}
-              onClick={() => setSelectedWeekIdx((w) => Math.min(maxUnlockedWeekIdx, w + 1))}
+              disabled={selectedWeekIdx >= TOTAL_SCHEDULE_WEEKS - 1}
+              onClick={() => setSelectedWeekIdx((w) => Math.min(TOTAL_SCHEDULE_WEEKS - 1, w + 1))}
               title={selectedWeekIdx >= maxUnlockedWeekIdx ? 'Aprueba todos los temas de esta semana para desbloquear la siguiente' : 'Ir a la siguiente semana'}
               className="rounded-xl border border-[#3b285c] bg-[#1e1830] px-2.5 py-1.5 text-xs font-bold text-[#f5d0fe] hover:border-[#e879f9] disabled:opacity-40"
             >
-              {selectedWeekIdx >= maxUnlockedWeekIdx ? 'Siguiente 🔒' : 'Siguiente →'}
+              Siguiente →
             </button>
 
             {selectedWeekIdx !== currentWeekIdx && (
               <button
                 type="button"
-                onClick={() => setSelectedWeekIdx(Math.min(currentWeekIdx, maxUnlockedWeekIdx))}
+                onClick={() => setSelectedWeekIdx(currentWeekIdx)}
                 className="rounded-xl bg-[#7c3aed] px-2.5 py-1.5 text-xs font-bold text-white"
               >
                 Hoy
@@ -615,7 +614,7 @@ export default function App() {
             >
               <option value="">Elegir curso...</option>
               {courseJumps.map((cj) => {
-                const locked = cj.startWeekIdx > maxUnlockedWeekIdx;
+                const locked = false;
                 return (
                   <option key={cj.id} value={cj.startWeekIdx} disabled={locked}>
                     {locked ? `🔒 ${cj.name}` : cj.name}
@@ -628,7 +627,7 @@ export default function App() {
       </div>
 
       {/* Main 7-Day Interactive Schedule Table */}
-      <ScheduleGrid
+      {selectedWeekIdx > maxUnlockedWeekIdx && (<div className="mb-3 rounded-xl border border-amber-500/40 bg-amber-950/35 px-4 py-2.5 text-center text-xs font-bold text-amber-200">🔒 Semana futura en Modo Solo Lectura: puedes revisar el horario y leer la teoría, pero Práctica, Juegos y Examen están bloqueados hasta aprobar la Semana {maxUnlockedWeekIdx + 1} con 20/20.</div>)}`n      <ScheduleGrid
         activeJsDay={activeSlot.jsDay}
         activeColIndex={activeSlot.colIndex}
         activeRowStart={activeSlot.activeRowStart}
@@ -686,7 +685,7 @@ export default function App() {
             onPinSlot={handlePinSlot}
             onUnpinSlot={handleUnpinSlot}
             onAddLog={handleAddLog}
-            onOpenClassicInteractive={handleOpenClassicInteractive}
+            onOpenClassicInteractive={handleOpenClassicInteractive} readOnly={selectedWeekIdx > maxUnlockedWeekIdx}
           />
         )}
         {modal.kind === 'repaso' && (
@@ -765,14 +764,8 @@ export default function App() {
             initialMode={modal.initialMode}
             satScores={satScores}
             onSaveScore={handleSaveSatScore}
-            weekStep={selectedWeekIdx + 1}
-            onApproveWeek={(st: number) => {
-              setTemarioMap((prev) => {
-                const next = { ...prev, [`step_${st}`]: true };
-                lsSet('temario_prog_v1', next);
-                return next;
-              });
-            }}
+            weekIdx={selectedWeekIdx} readOnly={selectedWeekIdx > maxUnlockedWeekIdx}
+            onApproveWeek={(steps: number[]) => steps.forEach((st) => handleToggleTemario(`step_${st}`, true))}
           />
         )}
         {modal.kind === 'basic' && <BasicLessonModal cellTitle={modal.cellTitle} />}
@@ -813,6 +806,17 @@ export default function App() {
       )}    </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
 
 
 
