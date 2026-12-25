@@ -145,6 +145,26 @@ export function getTopicLesson(step: number): TopicLesson & { whatChanges: strin
         '9 × 7 → 70 − 7 = 63 (y fíjate: 6 + 3 = 9).',
       ],
     },
+    10: {
+      summary: 'La Tabla del 11 tiene un truco instantáneo: del 11 × 1 al 11 × 9 solo repites la cifra dos veces (11 × 7 = 77).',
+      keyRule: 'Para multiplicar 11 por un número de 2 cifras (como 11 × 12), separa las dos cifras y pon su suma en el medio: 1 (1+2) 2 → 132.',
+      whatChanges: 'Si la suma del medio pasa de 9 (ejemplo: 11 × 19 → 1 + 9 = 10), pones el 0 al medio y sumas 1 a la izquierda → 209.',
+      otherWay: 'También sirve como criterio de divisibilidad entre 11: alterna signos (+ − +) entre sus cifras; si da 0 o múltiplo de 11, es divisible.',
+      examples: [
+        '11 × 8 → repites el 8 dos veces = 88.',
+        '11 × 12 → 1 (1+2) 2 = 132.',
+      ],
+    },
+    11: {
+      summary: 'La Tabla del 12 es la base de las docenas, meses del año y relojes. Se calcula partiendo el 12 en 10 + 2.',
+      keyRule: 'Multiplica el número por 10 y súmale su doble: 12 × n = (10 × n) + (2 × n).',
+      whatChanges: 'Cambia el número que multiplicas, pero la descomposición (×10 + doble) funciona siempre sin fallar.',
+      otherWay: 'Memorizar la tabla del 12 te permite convertir al instante años a meses, docenas a unidades y horas a bloques de 12.',
+      examples: [
+        '12 × 6 → (10 × 6) + (2 × 6) = 60 + 12 = 72.',
+        '12 × 8 → (10 × 8) + (2 × 8) = 80 + 16 = 96.',
+      ],
+    },
   };
 
   if (customEasy[step]) {
@@ -199,55 +219,28 @@ export function getTopicLesson(step: number): TopicLesson & { whatChanges: strin
 }
 
 function generateProceduralQuestion(step: number): TopicQuestion | null {
-  // Etapa 1: Cálculo Mental y Base Numérica (1 - 51)
-  if (step === 1) {
+  const titleNow = getTemarioStepByNumber(step)?.title ?? '';
+  const mTabla = titleNow.match(/Tabla del (\d+)/i);
+  if (mTabla) {
+    const k = Number(mTabla[1]);
     const n = rnd(1, 12);
-    return makeNumQ(`2 × ${n} = ?`, 2 * n, `El doble de ${n}: ${n} + ${n}.`);
+    const prod = k * n;
+    const modo = rnd(0, 2);
+    if (modo === 0) {
+      return makeNumQ(`${k} × ${n} = ?`, prod, `Al derecho: ${k} veces ${n} = ${prod}.`);
+    }
+    if (modo === 1) {
+      return makeNumQ(`${k} × ? = ${prod}`, n, `Al revés: ¿qué número por ${k} da ${prod}? Es ${n}.`);
+    }
+    return makeNumQ(`${prod} ÷ ${k} = ?`, n, `Tabla del ${k} al revés: ${k} × ${n} = ${prod}.`);
   }
-  if (step === 2) {
-    const n = rnd(2, 25);
-    return makeNumQ(`10 × ${n} = ?`, 10 * n, `Agrega un cero a ${n}.`, false, [-10, -5, 5, 10, 20, 90]);
-  }
-  if (step === 3) {
-    const n = rnd(2, 12);
-    return makeNumQ(`5 × ${n} = ?`, 5 * n, `Mitad de (${n} × 10) = ${10 * n} ÷ 2.`);
-  }
-  if (step === 4) {
-    const n = rnd(2, 12);
-    return makeNumQ(`4 × ${n} = ?`, 4 * n, `Doble de ${n} es ${2 * n}; vuelve a duplicar.`);
-  }
-  if (step === 5) {
-    const n = rnd(2, 12);
-    return makeNumQ(`3 × ${n} = ?`, 3 * n, `(${2 * n}) + ${n} = ${3 * n}.`);
-  }
-  if (step === 6) {
-    const n = rnd(2, 12);
-    return makeNumQ(`9 × ${n} = ?`, 9 * n, `Truco ×10 − n: ${10 * n} − ${n} = ${9 * n}.`);
-  }
-  if (step === 7) {
-    const n = rnd(2, 12);
-    return makeNumQ(`6 × ${n} = ?`, 6 * n, `5×${n} (${5 * n}) + ${n} = ${6 * n}.`);
-  }
-  if (step === 8) {
-    const n = rnd(2, 12);
-    return makeNumQ(`8 × ${n} = ?`, 8 * n, `10×${n} − 2×${n} = ${10 * n} − ${2 * n}.`);
-  }
-  if (step === 9) {
-    const n = rnd(2, 12);
-    return makeNumQ(`7 × ${n} = ?`, 7 * n, `5×${n} (${5 * n}) + 2×${n} (${2 * n}).`);
-  }
-  if (step === 10) {
-    const a = rnd(3, 9);
-    const b = rnd(3, 12);
-    return makeNumQ(`${a} × ${b} = ?`, a * b, `Descompón o invierte el orden (${b} × ${a}).`);
-  }
-  if (step === 11) {
-    const n = rnd(2, 15);
+  if (/Cuadrados del 1 al 20/i.test(titleNow)) {
+    const n = rnd(2, 20);
     return makeNumQ(`${n}² = ?`, n * n, `Multiplica ${n} × ${n}.`, false, [-12, -5, -2, 2, 5, 10, 12]);
   }
-  if (step === 12 || step === 13) {
-    const a = rnd(2, 9);
-    const b = rnd(2, 10);
+  if (/división como la tabla al revés/i.test(titleNow)) {
+    const a = rnd(2, 12);
+    const b = rnd(2, 12);
     return makeNumQ(`${a * b} ÷ ${a} = ?`, b, `Tabla al revés: ${a} × ${b} = ${a * b}.`);
   }
   if (step === 14) {
@@ -688,5 +681,7 @@ export function getDueTemarioSteps(
   }
   return due.sort((a, b) => a.step - b.step);
 }
+
+
 
 

@@ -1,4 +1,8 @@
-﻿import { TopicTheoryCard } from './TopicTheoryCard';
+﻿import { MobileNumpad } from './MobileNumpad';
+import { addActiveStudySeconds } from '../utils/studyStreak';
+import { lsSet } from '../utils/storage';
+import { getWeakSpotsForStep, injectWeakSpots, recordPracticeAttempt } from '../utils/weakSpots';
+import { TopicTheoryCard } from './TopicTheoryCard';
 import { TheoryCanvasViewer } from './TheoryCanvasViewer';
 import { AVAILABLE_PDF_STEPS } from '../utils/pdfManifest';
 import { getVisualDiagramForStep } from '../utils/visualScienceHelper';
@@ -128,6 +132,10 @@ export function TopicStudioModal({
   } | null>(null);
   const [pracDone, setPracDone] = useState(false);
   const pracStartRef = useRef<number>(Date.now());
+  useEffect(() => { if (readOnly) return; const id = window.setInterval(() => { if (!document.hidden) addActiveStudySeconds(5); }, 5000); return () => window.clearInterval(id); }, [readOnly, step]);
+  const qStartRef = useRef<number>(Date.now());
+  const [speedBadge, setSpeedBadge] = useState<string | null>(null);
+  const [weakList, setWeakList] = useState(() => getWeakSpotsForStep(step));
 
   // Minijuegos state
   const [gameMode, setGameMode] = useState<'menu' | 'g1' | 'g2'>('menu');
@@ -178,7 +186,7 @@ export function TopicStudioModal({
     setStudySavedMsg(null);
 
     // Prepare fresh guided practice
-    setPracQuestions(buildTopicQuiz(step, 6));
+    setPracQuestions(injectWeakSpots(step, buildTopicQuiz(step, 6))); setWeakList(getWeakSpotsForStep(step)); setSpeedBadge(null); qStartRef.current = Date.now();
     setPracIdx(0);
     setPracHits(0);
     setPracFails([]);
@@ -202,7 +210,7 @@ export function TopicStudioModal({
       setBlockSecsLeft((prev) => {
         if (prev <= 1) {
           setTab('estudiar');
-          setPracQuestions(buildTopicQuiz(step, 6));
+          setPracQuestions(injectWeakSpots(step, buildTopicQuiz(step, 6))); setWeakList(getWeakSpotsForStep(step)); setSpeedBadge(null); qStartRef.current = Date.now();
           setPracIdx(0);
           setPracHits(0);
           setPracFails([]);
@@ -283,7 +291,7 @@ export function TopicStudioModal({
   };
 
   const handleRestartPractice = () => {
-    setPracQuestions(buildTopicQuiz(step, 6));
+    setPracQuestions(injectWeakSpots(step, buildTopicQuiz(step, 6))); setWeakList(getWeakSpotsForStep(step)); setSpeedBadge(null); qStartRef.current = Date.now();
     setPracIdx(0);
     setPracHits(0);
     setPracFails([]);
@@ -295,6 +303,11 @@ export function TopicStudioModal({
   const handleAnswerPractice = (choice: string) => {
     if (pracDone) return;
     const cur = pracQuestions[pracIdx];
+    const elapsed = Date.now() - qStartRef.current;
+    const speedStatus = recordPracticeAttempt(step, cur, choice.trim().toLowerCase() === cur.ans.trim().toLowerCase(), elapsed);
+    setWeakList(getWeakSpotsForStep(step));
+    setSpeedBadge(speedStatus === 'wrong' ? '🔥 Fallo guardado: volverá a salir' : speedStatus === 'slow' ? `⚡ Lento (s): se reforzará` : `⚡ ¡Rápido! s`);
+    qStartRef.current = Date.now();
     const right = choice.trim().toLowerCase() === cur.ans.trim().toLowerCase();
     const nextHits = right ? pracHits + 1 : pracHits;
     const nextFails = right
@@ -840,7 +853,7 @@ export function TopicStudioModal({
       {/* TAB 2: PRACTICAR */}
       {tab === 'practicar' && (
         <div className="rounded-xl border border-[#2e2447] bg-[#14121e] p-4">
-          {pracDone ? (
+          {(weakList.length > 0 || speedBadge) && (<div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-950/30 px-3 py-2 text-[11px] font-bold text-amber-200">{weakList.length > 0 && <span>🎯 Reforzando ({weakList.length}): {weakList.slice(0, 3).map(w => w.question.q.replace(" = ?", "")).join(" · ")}</span>}{speedBadge && <span className="font-mono text-fuchsia-300">{speedBadge}</span>}</div>)}`n      {pracDone ? (
             <div className="text-center">
               <div className="text-3xl">🧭</div>
               <p className="mt-2 text-base font-extrabold text-[#f5d0fe] tabular-nums-ui">
@@ -880,7 +893,14 @@ export function TopicStudioModal({
                 {pracQuestions[pracIdx]?.q}
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {pracQuestions[pracIdx]?.inputType === 'number' && (
+                <MobileNumpad
+                  questionKey={`${step}-${pracIdx}-${pracQuestions[pracIdx]?.q}`}
+                  onSubmit={(ans) => handleAnswerPractice(ans)}
+                />
+              )}
+
+              <div className={`grid grid-cols-1 gap-2 sm:grid-cols-2 ${pracQuestions[pracIdx]?.inputType === 'number' ? 'mt-2 hidden md:grid' : ''}`}>
                 {pracQuestions[pracIdx]?.opts.map((opt, idx) => (
                   <button
                     key={`${opt}-${idx}`}
@@ -1260,6 +1280,14 @@ export function TopicStudioModal({
     </div>
   );
 }
+
+
+
+
+
+
+
+
 
 
 

@@ -1,8 +1,10 @@
-﻿import { onAuthStateChanged, type User } from 'firebase/auth';
+﻿import { formatStudyDuration, loadStudyStreak, type StudyStreakState } from './utils/studyStreak';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { Cloud, Lock, LogIn, LogOut } from 'lucide-react';
 import { AuthModal } from './components/AuthModal';
 import { PrivateGate } from './components/PrivateGate';
 import { auth, logoutCloud, pullUserProgressFromCloud, pushAllLocalProgressToCloud } from './utils/firebaseCloud';
+import { resetAllProgress } from './utils/storage';
 import { STORAGE_KEYS } from './utils/storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, BookOpen, Calendar, ChevronLeft, ChevronRight, Download, RotateCcw } from 'lucide-react';
@@ -101,10 +103,72 @@ export default function App() {
   const [modal, setModal] = useState<ActiveModal>({ kind: 'none' });
   const [downloadToast, setDownloadToast] = useState<string | null>(null);
   const [cloudUser, setCloudUser] = useState<User | null>(null);
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [selectedWeekIdx, setSelectedWeekIdx] = useState<number>(() =>
-    getWeekIndexForDate(new Date()),
+  const [visualTheme, setVisualTheme] = useState<'dark' | 'warm'>(() => { try { return localStorage.getItem('horario_visual_theme_v1') === 'warm' ? 'warm' : 'dark'; } catch { return 'dark'; } });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = visualTheme;
+    try {
+      localStorage.setItem('horario_visual_theme_v1', visualTheme);
+    } catch {}
+  }, [visualTheme]);
+
+  const cycleVisualTheme = () => {
+    setVisualTheme((prev) => (prev === 'dark' ? 'warm' : 'dark'));
+  };
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [isStandalone, setIsStandalone] = useState<boolean>(() => typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const onInstalled = () => { setInstallPrompt(null); setIsStandalone(true); };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice?.outcome === 'accepted') setInstallPrompt(null);
+      return;
+    }
+    alert('📲 Para instalar la App:\n\n• En PC (Chrome/Edge): Haz clic en el ícono de pantalla con flecha (derecha de la barra de direcciones) → Instalar.\n• En Celular (Android): Toca los 3 puntos (⋮) arriba a la derecha → "Instalar aplicación" o "Agregar a la pantalla principal".');
+  };
+  const [streak, setStreak] = useState<StudyStreakState>(() => loadStudyStreak());
+
+  useEffect(() => {
+    const syncStreak = () => setStreak(loadStudyStreak());
+    window.addEventListener('study-streak-updated', syncStreak);
+    return () => window.removeEventListener('study-streak-updated', syncStreak);
+  }, []);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
+
+  useEffect(() => {
+    const goOnline = () => {
+      setIsOnline(true);
+      if (cloudUser) {
+        void pushAllLocalProgressToCloud(cloudUser, STORAGE_KEYS);
+      }
+    };
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, [cloudUser]);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [selectedWeekIdx, setSelectedWeekIdx] = useState<number>(() => { const s = Number(localStorage.getItem('horario_last_week_v1')); return Number.isFinite(s) && s >= 0 ? s : getWeekIndexForDate(new Date()); });
   const currentWeekIdx = getWeekIndexForDate(now);
   const prevAutoWeekRef = useRef(currentWeekIdx);
 
@@ -113,15 +177,7 @@ export default function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  // If user is currently viewing the live week and the calendar crosses to a new Monday, advance automatically
-  useEffect(() => {
-    if (prevAutoWeekRef.current !== currentWeekIdx) {
-      if (selectedWeekIdx === prevAutoWeekRef.current) {
-        setSelectedWeekIdx(currentWeekIdx);
-      }
-      prevAutoWeekRef.current = currentWeekIdx;
-    }
-  }, [currentWeekIdx, selectedWeekIdx]);
+  useEffect(() => { lsSet('horario_last_week_v1', selectedWeekIdx); }, [selectedWeekIdx]);
 
   const reloadAllFromStorage = useCallback(() => {
     setStudyProgress(loadStudyProgress());
@@ -132,6 +188,9 @@ export default function App() {
     setPlanMap(loadCheckboxMap('plan_v1'));
     setPinMap(loadSchedulePins());
     setTopicStudyState(loadTopicStudyState());
+    setStreak(loadStudyStreak());
+    const cw = Number(localStorage.getItem('horario_last_week_v1')); if (Number.isFinite(cw) && cw >= 0) setSelectedWeekIdx(cw);
+    
   }, []);
 
     useEffect(() => {
@@ -395,7 +454,7 @@ export default function App() {
     switch (modal.kind) {
       case 'topic': {
         const meta = getTemarioStepByNumber(modal.step);
-        return meta ? `${meta.emoji} #${meta.step} · ${meta.title}` : `Paso #${modal.step}`;
+        return meta ? `${meta.emoji} Tema ${meta.step} · ${meta.title}` : `Tema ${modal.step}`;
       }
       case 'ruta':
         return modal.title;
@@ -428,7 +487,7 @@ export default function App() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252036] pb-3.5 xl:flex-nowrap">
           <div>
             <h1 className="text-xl font-extrabold text-white sm:text-2xl">
-              Horario Semanal
+              <span className="whitespace-nowrap">Horario Semanal</span>
             </h1>
           </div>
 
@@ -503,7 +562,11 @@ export default function App() {
             )}
             <button
               type="button"
-              onClick={handleResetProgress}
+              onClick={() => {
+                if (!window.confirm('¿Seguro que deseas reiniciar TODO tu progreso al 0% (temas, repeticiones 3/3·5/5·3/3, notas, racha y puntos débiles) tanto aquí como en la nube?')) return;
+                resetAllProgress();
+                window.location.reload();
+              }}
               className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-rose-500/40 bg-rose-950/35 text-rose-200 shadow-sm hover:border-rose-400 hover:bg-rose-900/50 hover:text-white"
               title="Reiniciar todos los porcentajes y progreso a 0%"
             >
@@ -521,14 +584,25 @@ export default function App() {
               <span>Guardar</span>
             </button>
 
-            <div className="ml-1 text-right">
-              <div className="font-mono text-sm font-extrabold text-[#f5d0fe]">{clock.time}</div>
-            </div>
+                                    {!isStandalone && (
+              <button
+                type="button"
+                onClick={() => void handleInstallApp()}
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 shrink-0 whitespace-nowrap rounded-xl border border-fuchsia-400/50 bg-gradient-to-r from-[#9333ea] to-[#c026d3] px-2.5 py-1.5 text-[11px] font-extrabold text-white shadow-md hover:brightness-110"
+              >
+                <span title="Instalar como App en PC o Celular" className="whitespace-nowrap">📲 App</span>
+              </button>
+            )}
+                        <button
+              type="button"
+              onClick={cycleVisualTheme}
+              title={visualTheme === 'dark' ? 'Noche Original (clic para Noche Cálida sin luz azul)' : 'Noche Cálida (clic para volver a Noche Original)'} className="shrink-0 whitespace-nowrap rounded-xl border border-[#3a285c] bg-[#130f20] px-2.5 py-1.5 font-mono text-xs font-extrabold text-[#f5d0fe] hover:border-fuchsia-400/50">{visualTheme === 'dark' ? '🌌' : '🕯️'} {clock.time}
+            </button>
           </div>
         </div>
 
         {downloadToast && (
-          <div className="mt-3 rounded-xl bg-[#052e16] px-3.5 py-2 text-xs font-bold text-[#86efac]">
+          <div className="mt-3 rounded-xl bg-[#052e16] px-2.5 py-1.5 text-[11px] font-bold text-[#86efac]">
             ✔ {downloadToast}
           </div>
         )}
@@ -541,9 +615,16 @@ export default function App() {
                   ? `Siguiente tema: Tema ${activeStage.nextStep.step} · ${activeStage.nextStep.title}`
                   : '¡Todos los temas aprobados!'}
               </span>
-              <span className="shrink-0 whitespace-nowrap font-mono font-bold text-[#e879f9]">
+              <div className="flex shrink-0 items-center gap-2">
+                <span
+                  title={`Racha: ${streak.streakDays} día(s) seguido(s) · Tiempo efectivo hoy: ${formatStudyDuration(streak.todaySeconds)} · Total acumulado: ${formatStudyDuration(streak.totalSeconds)}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-950/50 px-2.5 py-0.5 text-[11px] font-bold text-amber-200"
+                >
+                  🔥 {streak.streakDays} {streak.streakDays === 1 ? 'día' : 'días'} · ⏱️ {formatStudyDuration(streak.todaySeconds)} hoy
+                </span>
+                <span className="shrink-0 whitespace-nowrap font-mono font-bold text-[#e879f9]">
                 {temarioSummary.done}/{temarioSummary.total} ({temarioSummary.pct}%)
-              </span>
+              </span></div>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-[#221c35]">
               <div
@@ -570,7 +651,7 @@ export default function App() {
                 const nextW = Number(e.target.value);
                 setSelectedWeekIdx(nextW);
               }}
-              className="rounded-xl border border-[#3b285c] bg-[#1e1830] px-3 py-1.5 text-xs font-bold text-white"
+              className="rounded-xl border border-[#3b285c] bg-[#1e1830] px-2.5 py-1.5 text-[11px] font-bold text-white"
             >
               {allWeekSummaries.map((ws) => {
                 const locked = false;
@@ -627,7 +708,7 @@ export default function App() {
       </div>
 
       {/* Main 7-Day Interactive Schedule Table */}
-      {selectedWeekIdx > maxUnlockedWeekIdx && (<div className="mb-3 rounded-xl border border-amber-500/40 bg-amber-950/35 px-4 py-2.5 text-center text-xs font-bold text-amber-200">🔒 Semana futura en Modo Solo Lectura: puedes revisar el horario y leer la teoría, pero Práctica, Juegos y Examen están bloqueados hasta aprobar la Semana {maxUnlockedWeekIdx + 1} con 20/20.</div>)}`n      <ScheduleGrid
+      {selectedWeekIdx > maxUnlockedWeekIdx && (<div className="mb-3 rounded-xl border border-amber-500/40 bg-amber-950/35 px-4 py-2.5 text-center text-xs font-bold text-amber-200">🔒 Semana futura en Modo Solo Lectura: puedes revisar el horario y leer la teoría, pero Práctica, Juegos y Examen están bloqueados hasta aprobar la Semana {maxUnlockedWeekIdx + 1} con 20/20.</div>)}<ScheduleGrid
         activeJsDay={activeSlot.jsDay}
         activeColIndex={activeSlot.colIndex}
         activeRowStart={activeSlot.activeRowStart}
@@ -638,7 +719,7 @@ export default function App() {
       />
 
       {/* Bottom Tips */}
-      <section className="mt-3.5 grid grid-cols-1 gap-2.5 md:grid-cols-3">
+      <section className="mt-3.5 grid grid-cols-1 gap-1.5 md:grid-cols-3">
         {PISCO_TIPS.map((tip) => (
           <div
             key={tip.title}
@@ -653,7 +734,7 @@ export default function App() {
       <ModalShell
         open={modal.kind !== 'none'}
         title={modalTitle}
-        onClose={() => setModal({ kind: 'none' })}
+        onClose={() => { try { localStorage.removeItem('horario_last_studio_v1'); } catch {} lsSet('horario_last_studio_v1', null); setModal({ kind: 'none' }); }}
         wide={
           modal.kind === 'stats' ||
           modal.kind === 'plan' ||
@@ -694,7 +775,7 @@ export default function App() {
               Temas programados para repasar hoy según tu curva espaciada (1, 3, 7, 14 y 30 días).
             </p>
             {dueTemarioSteps.length > 0 && (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                 {dueTemarioSteps.map((stItem) => (
                   <button
                     key={stItem.step}
@@ -713,7 +794,7 @@ export default function App() {
               </div>
             )}
             {dueTemas.length > 0 && (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                 {dueTemas.map((id) => (
                   <button
                     key={id}
@@ -806,6 +887,36 @@ export default function App() {
       )}    </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

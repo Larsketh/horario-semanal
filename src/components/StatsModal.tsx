@@ -1,4 +1,5 @@
-﻿import { useState } from 'react';
+﻿import { CourseDiagnostics } from './CourseDiagnostics';
+import { useState } from 'react';
 import { TEMARIO_DATA } from '../utils/scheduleData';
 import { getTemarioStepByNumber } from '../utils/temarioSchedule';
 import { exportBackupJson, importBackupJson } from '../utils/storage';
@@ -46,6 +47,7 @@ export function StatsModal({
 
   return (
     <div className="space-y-4">
+      <CourseDiagnostics topicStudyState={topicStudyState} />
       {/* 1. Tarjetas principales con notas reales */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         <div className="rounded-xl border border-[#2e2447] bg-[#14121e] p-3.5 text-center">
@@ -84,6 +86,7 @@ export function StatsModal({
 
             return (
               <div key={course.id}>
+      <CourseDiagnostics topicStudyState={topicStudyState} />
                 <div className="mb-1 flex items-center justify-between text-xs">
                   <span className="font-bold text-[#e2dff0]">
                     {course.emoji} {course.name}
@@ -127,6 +130,7 @@ export function StatsModal({
                   key={`${entry.ts}-${idx}`}
                   className="flex items-center justify-between rounded-xl border border-[#2c263d] bg-[#191528] px-3.5 py-2 text-xs"
                 >
+      <CourseDiagnostics topicStudyState={topicStudyState} />
                   <div className="min-w-0 pr-2">
                     <div className="truncate font-bold text-white">
                       #{stepNum} · {info?.title ?? entry.tema}
@@ -202,3 +206,4 @@ export function StatsModal({
     </div>
   );
 }
+

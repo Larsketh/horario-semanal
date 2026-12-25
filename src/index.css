@@ -58,3 +58,43 @@
   }
 }
 
+
+/* MOBILE-FULL-ADAPT: Adaptación completa y táctil en celular */
+html, body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 767px) {
+  body {
+    padding-bottom: 4.5rem !important;
+  }
+
+  /* Botones e inputs cómodos para el pulgar y sin zoom automático en iOS/Android */
+  button, select, input {
+    min-height: 40px;
+    font-size: 16px;
+  }
+
+  /* Cabecera y barras superiores compactas en 2 filas limpias */
+  header, nav {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+
+  /* Modales (Tema, Temario, Notas/Radar) ocupan toda la pantalla móvil sin bordes cortados */
+  [role="dialog"], .fixed.inset-0 > div {
+    width: 100% !important;
+    max-width: 100vw !important;
+    max-height: 94dvh !important;
+    border-radius: 1.15rem !important;
+    margin: 0.25rem !important;
+  }
+}
+
+/* VISUAL-THEMES-V1: Noche Original / Noche Cálida sin luz azul */
+html[data-theme="warm"] body {
+  background-color: #16100c !important;
+  filter: sepia(0.24) saturate(1.08) brightness(0.96);
+}

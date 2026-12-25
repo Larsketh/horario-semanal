@@ -1,8 +1,19 @@
 ﻿{
-  "name": "Horario Semanal UNI",
+  "name": "Horario Semanal · Ruta UNI 422",
   "short_name": "Horario UNI",
+  "description": "Horario interactivo, cálculo mental y 422 temas de preparación UNI 100% offline.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0b0a10",
-  "theme_color": "#7c3aed"
+  "orientation": "any",
+  "background_color": "#0d0b14",
+  "theme_color": "#0d0b14",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

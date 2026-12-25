@@ -1,6 +1,6 @@
 ﻿export const RAW_CURSOS: [string, string, string, string, [string, string[]][]][] = [
   ['etapa-1', 'Etapa 1', 'Cálculo Mental', '🧮', [
-    ['Tablas de multiplicar', ['Tabla del 2 (los dobles)', 'Tabla del 10', 'Tabla del 5', 'Tabla del 4', 'Tabla del 3', 'Tabla del 9 (con truco)', 'Tabla del 6', 'Tabla del 8', 'Tabla del 7', 'Cuadrados del 1 al 20']],
+    ['Tablas de multiplicar', ['Tabla del 2 (los dobles)', 'Tabla del 10', 'Tabla del 5', 'Tabla del 4', 'Tabla del 3', 'Tabla del 9 (con truco)', 'Tabla del 6', 'Tabla del 8', 'Tabla del 7', 'Tabla del 11 (con truco)', 'Tabla del 12', 'Cuadrados del 1 al 20']],
     ['División mental', ['La división como la tabla al revés', 'Dividir entre 2, 5 y 10', 'División con residuo', 'Criterios de divisibilidad (2, 3, 5, 9 y 10)']],
     ['Suma y resta mental', ['Completar a 10 y a 100', 'Sumar por descomposición (2 a 4 cifras)', 'Restar contando hacia arriba', 'Restar por compensación (9, 99, 999)']],
     ['Multiplicación mental', ['× 10, × 100 y × 1000', 'Doble y mitad', '× 5 y × 11', 'Descomponer (23 × 4 = 20 × 4 + 3 × 4)', 'Cuadrado de números que terminan en 5']],
@@ -116,3 +116,4 @@
     ['Procesos Mentales y Desarrollo', ['Definición, métodos y escuelas psicológicas', 'Bases biológicas de la conducta (neurona, sistema nervioso y endocrino)', 'Psicoanálisis', 'Procesos cognitivos (sensación, percepción, memoria, pensamiento, imaginación)', 'Inteligencia y creatividad', 'Aprendizaje y condicionamiento', 'Motivación y procesos afectivos', 'Personalidad y desarrollo humano', 'Socialización, comportamiento social y liderazgo', 'Sexualidad y salud psicológica']],
   ]],
 ];
+

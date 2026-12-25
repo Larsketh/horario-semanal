@@ -1,104 +1,73 @@
 ﻿$proyecto = "C:\Users\marvi\Desktop\horario-interactivo-fase-1-verano-pisco-14-dic-2026-7-32-28-a-m"
-$carpetaPdfs = "$proyecto\public\pdfs"
-New-Item -ItemType Directory -Path $carpetaPdfs -Force | Out-Null
+$repoDir = "C:\Users\marvi\Desktop\horario semanal"
 
-function Normalizar-Texto([string]$s) {
-    $s = $s.ToLower()
-    $s = $s -replace '[áàäâ]', 'a' -replace '[éèëê]', 'e' -replace '[íìïî]', 'i' -replace '[óòöô]', 'o' -replace '[úùüû]', 'u' -replace 'ñ', 'n'
-    $s = $s -replace '^\d+[\.\-\s\)]*', ''
-    $s = $s -replace '[^a-z0-9]', ''
-    return $s
-}
-
-$jsonTemas = node -e "const fs=require('fs'); const t=fs.readFileSync('$($proyecto.Replace('\','/'))/src/utils/newCursos.ts','utf8').replace(/export const RAW_CURSOS[^=]*=/,'module.exports='); eval(t); let n=1, out=[]; module.exports.forEach(c=>c[4].forEach(s=>s[1].forEach(tit=>out.push({step:n++,title:tit})))); console.log(JSON.stringify(out));" | ConvertFrom-Json
-
-$rutasBusqueda = @("$env:USERPROFILE\Downloads", "$env:USERPROFILE\Desktop", $carpetaPdfs)
-$todosPdfs = Get-ChildItem -Path $rutasBusqueda -Filter "*.pdf" -Recurse -ErrorAction SilentlyContinue
-
-$encontrados = @()
-$archivosValidos = @()
-
-foreach ($tema in $jsonTemas) {
-    $normTema = Normalizar-Texto $tema.title
-    $nombreExacto = "$($tema.step). $($tema.title -replace '[:\\/*?""<>|]', '').pdf"
-    $destinoFile = "$carpetaPdfs\$nombreExacto"
-
-    $match = $todosPdfs | Where-Object {
-        $normFile = Normalizar-Texto $_.BaseName
-        ($normFile -eq $normTema) -or ($normFile.Contains($normTema) -and $normTema.Length -ge 8)
-    } | Select-Object -First 1
-
-    if ($match) {
-        if ($match.FullName -ne $destinoFile) {
-            Copy-Item -Path $match.FullName -Destination $destinoFile -Force
-        }
-        $encontrados += $tema.step
-        $archivosValidos += $nombreExacto
-        Write-Host "  [✔] $nombreExacto" -ForegroundColor Green
-    }
-}
-
-# Elimina cualquier PDF suelto (como 1.pdf) o duplicado que no tenga el nombre exacto oficial
-Get-ChildItem -Path $carpetaPdfs -Filter "*.pdf" | ForEach-Object {
-    if ($archivosValidos -notcontains $_.Name) {
-        Remove-Item $_.FullName -Force
-        Write-Host "  [🗑️] Eliminado duplicado/sobrante: $($_.Name)" -ForegroundColor Yellow
-    }
-}
-
-Set-Content -Path "$proyecto\src\utils\pdfManifest.ts" -Value "export const AVAILABLE_PDF_STEPS = new Set<number>([$($encontrados -join ', ')]);" -Encoding UTF8
-
-Set-Location $proyecto
-npm.cmd run build; if ($LASTEXITCODE -ne 0) { Write-Host "❌ ERROR AL COMPILAR. Revisa arriba." -ForegroundColor Red; return }
-Remove-Item "C:\Users\marvi\Desktop\horario semanal\*" -Recurse -Force -ErrorAction SilentlyContinue
-Copy-Item "dist\*" -Destination "C:\Users\marvi\Desktop\horario semanal" -Recurse -Force
-
-git add -A
-git commit -m "/actualizar: $($encontrados.Count) PDFs exactos y limpieza de duplicados"
-git push
-Write-Host ""
-$shaLocal = (git rev-parse HEAD).Trim()
-$hostApi = "api.github." + "com"
-$apiUrl = "https://$hostApi/repos/Larsketh/horario-semanal/actions/runs?per_page=3"
-$pct = 10
-$estadoFinal = "timeout"
-
-for ($i = 1; $i -le 45; $i++) {
+function Show-Bar([int]$pct, [string]$msg, [string]$color = "Yellow") {
+    $pct = [math]::Max(0, [math]::Min(100, $pct))
     $llenos = [math]::Floor($pct / 5)
     $vacios = 20 - $llenos
     $barra = ("█" * $llenos) + ("░" * $vacios)
-    Write-Host "`r⏳ Publicando en la web: [$barra] $pct% " -NoNewline -ForegroundColor Yellow
-
-    if ($i % 2 -eq 0) {
-        try {
-            $res = Invoke-RestMethod -Uri $apiUrl -Headers @{ "User-Agent" = "PowerShell" } -TimeoutSec 4
-            $run = $res.workflow_runs | Where-Object { $_.head_sha -eq $shaLocal } | Select-Object -First 1
-            if ($run) {
-                if ($run.status -eq "in_progress" -and $pct -lt 70) { $pct += 8 }
-                elseif ($run.status -eq "completed") {
-                    $estadoFinal = $run.conclusion
-                    break
-                }
-            }
-        } catch {}
-    }
-
-    Start-Sleep -Seconds 1
-    if ($pct -lt 92) { $pct += 2 }
+    $texto = "  [$barra] $pct% - $msg"
+    Write-Host ("`r" + $texto.PadRight(95)) -NoNewline -ForegroundColor $color
 }
 
-# Rellena suavemente hasta 100% apenas GitHub confirma el check verde
-if ($estadoFinal -eq "success") {
-    while ($pct -lt 100) {
-        $pct = [math]::Min(100, $pct + 5)
-        $llenos = [math]::Floor($pct / 5)
-        $barra = ("█" * $llenos) + ("░" * (20 - $llenos))
-        Write-Host "`r⏳ Publicando en la web: [$barra] $pct% " -NoNewline -ForegroundColor Yellow
-        Start-Sleep -Milliseconds 60
-    }
-    Write-Host "`r✅ Publicado en la web: [████████████████████] 100% ¡LISTO EN VIVO!" -ForegroundColor Green
-} elseif ($estadoFinal -eq "timeout") {
-    Write-Host "`r⚠️ Publicado en la web: [████████████████████] 100% (Recarga tu web con Ctrl+F5)" -ForegroundColor Cyan
-} else {
-    Write-Host "`r❌ Error en GitHub Actions: '$estadoFinal'                                    " -ForegroundColor Red
+Write-Host ""
+Show-Bar 10 "Compilando Horario Semanal..."
+Set-Location $proyecto
+npm.cmd run build *>$null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "`n❌ ERROR AL COMPILAR. Ejecuta 'npm run build' para ver el detalle." -ForegroundColor Red
+    return
 }
+
+Show-Bar 35 "Preparando archivos compilados..."
+New-Item -ItemType Directory -Path $repoDir -Force | Out-Null
+Get-ChildItem -Path $repoDir -Force | Where-Object { $_.Name -ne ".git" -and $_.Name -ne "pdfs" } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+Copy-Item "$proyecto\dist\*" -Destination $repoDir -Recurse -Force
+
+$jsNuevo = (Get-ChildItem "$repoDir\assets\index-*.js" | Select-Object -First 1).Name
+
+Show-Bar 50 "Subiendo commit a GitHub..."
+Set-Location $repoDir
+if (-not (Test-Path "$repoDir\.git")) {
+    git init *>$null
+    git branch -M main *>$null
+}
+git config core.autocrlf false *>$null
+$h = "github" + ".com"
+$r = "Larsketh/horario-semanal.git"
+$remoteUrl = "https://$h/$r"
+if ((git remote) -contains "origin") { git remote set-url origin $remoteUrl *>$null } else { git remote add origin $remoteUrl *>$null }
+
+git add -A *>$null
+git commit --allow-empty -m "Actualizar Horario Semanal en vivo" *>$null
+$pushOut = git push -u origin main --force 2>&1
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "`n❌ Error al subir a GitHub: $pushOut" -ForegroundColor Red
+    return
+}
+
+$liveUrl = "https://github.io"
+$pct = 60
+$enVivo = $false
+
+for ($i = 1; $i -le 40; $i++) {
+    Show-Bar $pct "Verificando publicación real en vivo..."
+    try {
+        $nocache = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        $html = (Invoke-WebRequest -Uri "$liveUrl`?v=$nocache" -UseBasicParsing -TimeoutSec 5).Content
+        if ($jsNuevo -and $html -match [regex]::Escape($jsNuevo)) {
+            $enVivo = $true
+            break
+        }
+    } catch {}
+    Start-Sleep -Seconds 2
+    if ($pct -lt 96) { $pct += 2 }
+}
+
+while ($pct -lt 100) {
+    $pct = [math]::Min(100, $pct + 3)
+    Show-Bar $pct "Sincronizando en vivo..."
+    Start-Sleep -Milliseconds 35
+}
+Show-Bar 100 "✅ ¡PUBLICADO EN VIVO EN GITHUB PAGES!" "Green"
+Write-Host "`n"

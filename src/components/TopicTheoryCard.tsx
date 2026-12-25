@@ -13,7 +13,7 @@ interface TopicTheoryCardProps {
   readOnly?: boolean;
 }
 
-export function TopicTheoryCard({ step, stepMeta, mastered, reps: externalReps, onChangeReps }: TopicTheoryCardProps) {
+export function TopicTheoryCard({ step, stepMeta, mastered, reps: externalReps, onChangeReps, readOnly = false }: TopicTheoryCardProps) {
   const [hideAnswers, setHideAnswers] = useState(false);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [localReps, setLocalReps] = useState<RepsCount>(() => {
@@ -69,7 +69,7 @@ export function TopicTheoryCard({ step, stepMeta, mastered, reps: externalReps, 
     setCardOrder(studyCards.map((_, i) => i));
     setIsShuffled(false);
     setRevealed({});
-  }, [step, studyCards]);
+  }, [step]);
 
   const shuffleIdx = (len: number) => {
     const arr = Array.from({ length: len }, (_, i) => i);
@@ -78,8 +78,7 @@ export function TopicTheoryCard({ step, stepMeta, mastered, reps: externalReps, 
   };
   const toggleShuffle = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (isShuffled) { setOrderNums(Array.from({ length: 20 }, (_, i) => i + 1)); setCardOrder(studyCards.map((_, i) => i)); setIsShuffled(false); }
-    else { setOrderNums(shuffleIdx(20).map((n) => n + 1)); setCardOrder(shuffleIdx(studyCards.length)); setIsShuffled(true); }
+    setOrderNums(shuffleIdx(20).map((n) => n + 1)); setCardOrder(shuffleIdx(studyCards.length)); setIsShuffled(true);
     setRevealed({});
   };
   const toggleHideMode = (e?: React.MouseEvent) => { e?.stopPropagation(); setHideAnswers((prev) => !prev); setRevealed({}); };
@@ -140,7 +139,7 @@ export function TopicTheoryCard({ step, stepMeta, mastered, reps: externalReps, 
         )}
         {f !== null ? (
           <div className="rounded-xl border border-[#272536] bg-[#191822] p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2"><div className="text-[11px] font-extrabold uppercase text-[#f472b6]">📊 Tabla Visual del {f} (1 al 20)</div><button type="button" onClick={toggleShuffle} className="rounded-lg border border-[#4c1d95] bg-[#241b3a] px-2.5 py-1 text-[11px] font-bold text-[#f0abfc] hover:bg-[#7c3aed] hover:text-white">{isShuffled ? '🔢 Orden 1–20' : '🔀 Mezclar orden'}</button></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><div className="text-[11px] font-extrabold uppercase text-[#f472b6]">📊 Tabla Visual del {f} (1 al 20)</div><div className="flex items-center gap-1.5"><button type="button" onClick={toggleShuffle} className="rounded-lg border border-[#4c1d95] bg-[#241b3a] px-2.5 py-1 text-[11px] font-bold text-[#f0abfc] hover:bg-[#7c3aed] hover:text-white">🔀 Mezclar orden</button>{isShuffled && <button type="button" onClick={(e) => { e.stopPropagation(); setOrderNums(Array.from({ length: 20 }, (_, i) => i + 1)); setCardOrder(studyCards.map((_, i) => i)); setIsShuffled(false); setRevealed({}); }} className="rounded-lg border border-[#3b285c] bg-[#181426] px-2 py-1 text-[11px] font-bold text-[#c4b5fd] hover:border-[#e879f9] hover:text-white">🔢 1–20</button>}</div></div>
             <div className="mt-2.5 grid grid-cols-1 gap-1.5 font-mono text-xs sm:grid-cols-2">{Array.from({ length: 10 }, (_, i) => (<div key={i} className="contents">{renderTableRow(f, orderNums[i])}{renderTableRow(f, orderNums[i + 10])}</div>))}</div>
           </div>
         ) : (
@@ -172,4 +171,6 @@ export function TopicTheoryCard({ step, stepMeta, mastered, reps: externalReps, 
     </div>
   );
 }
+
+
 

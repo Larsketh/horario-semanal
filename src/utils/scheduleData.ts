@@ -48,9 +48,7 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     ],
   },
   {
-    startMin: 480,
-    endMin: 525,
-    label: '8:00 – 8:45 AM',
+    startMin: 540, endMin: 585, label: '9:00 – 9:45 AM',
     cells: [
       cell('study', '🔢', 'Tabla 2', 'Aritmética · Tablas del 2, 5 y 10'),
       cell('study', '➕', 'Números Negativos', 'Álgebra · Deudas + Minijuegos'),
@@ -62,9 +60,7 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     ],
   },
   {
-    startMin: 525,
-    endMin: 545,
-    label: '8:45 – 9:05 AM',
+    startMin: 585, endMin: 605, label: '9:45 – 10:05 AM',
     cells: [
       ...repeat(5, cell('free', '💧', 'Pausa + Agua', 'Hidratar (20m)')),
       cont('⬇️ (sigue test)'),
@@ -72,9 +68,7 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     ],
   },
   {
-    startMin: 545,
-    endMin: 590,
-    label: '9:05 – 9:50 AM',
+    startMin: 605, endMin: 650, label: '10:05 – 10:50 AM',
     cells: [
       cell('study', '📖', 'Sustantivo y Verbo', 'Lenguaje y Comunicación'),
       cell('study', '✍️', 'Adjetivo y Adverbio', 'Lenguaje y Comunicación'),
@@ -86,11 +80,9 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     ],
   },
   {
-    startMin: 590,
-    endMin: 780,
-    label: '9:50 – 1:00 PM',
+    startMin: 650, endMin: 780, label: '10:50 – 1:00 PM',
     cells: [
-      ...repeat(5, cell('free', '🎮', 'Libre Mañana', 'Premio 3h 10m')),
+      ...repeat(5, cell('free', '🎮', 'Libre Mañana', 'Libre mañana (2h 10m)')),
       cell('exercise', '💪', 'Calistenia Full', '10:30 – 12:30 PM'),
       cell('free', '🎮', 'Libre Mañana', '10:30 – 1:00 PM'),
     ],
@@ -106,9 +98,7 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     ],
   },
   {
-    startMin: 885,
-    endMin: 975,
-    label: '2:45 – 4:15 PM',
+    startMin: 885, endMin: 990, label: '2:45 – 4:30 PM',
     cells: [
       ...repeat(5, cell('free', '🎮', 'Libre Sombra', 'Hora pico calor (1h 30m)')),
       cell('free', '🎮', 'Libre Sombra', '2:15 – 4:30 PM'),
@@ -116,9 +106,7 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     ],
   },
   {
-    startMin: 975,
-    endMin: 1020,
-    label: '4:15 – 5:00 PM',
+    startMin: 990, endMin: 1035, label: '4:30 – 5:15 PM',
     cells: [
       cell('study', '🔁', 'Práctica sin ver (Ctrl)', 'Repaso y juegos del tema de hoy'),
       cell('study', '🔁', 'Práctica sin ver (Ctrl)', 'Repaso y juegos del tema de hoy'),
@@ -130,9 +118,7 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     ],
   },
   {
-    startMin: 1020,
-    endMin: 1080,
-    label: '5:00 – 6:00 PM',
+    startMin: 1035, endMin: 1090, label: '5:15 – 6:10 PM',
     cells: [
       cell('exercise', '💪', 'Calistenia', 'Empuje + Core'),
       cell('exercise', '💪', 'Calistenia', 'L-Sit + Core'),
@@ -144,9 +130,7 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     ],
   },
   {
-    startMin: 1080,
-    endMin: 1105,
-    label: '6:00 – 6:25 PM',
+    startMin: 1090, endMin: 1110, label: '6:10 – 6:30 PM',
     cells: [
       cell('clean', '🧹', 'Cuarto + Ropa Sudada', 'Tender/lavar ropa + orden'),
       cell('clean', '🧹', 'Escaleras + Pasadizo', 'Barrer + trapear fresco'),
@@ -158,18 +142,14 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     ],
   },
   {
-    startMin: 1105,
-    endMin: 1130,
-    label: '6:25 – 6:50 PM',
+    startMin: 1110, endMin: 1135, label: '6:30 – 6:55 PM',
     cells: [
       ...repeat(5, cell('neutral', '🚿', 'Ducha Post-Entreno', 'Quitar sudor + ropa limpia')),
       ...repeat(2, cell('neutral', '🚿', 'Ducha Fresca', '6:30 – 7:00 PM')),
     ],
   },
   {
-    startMin: 1130,
-    endMin: 1170,
-    label: '6:50 – 7:30 PM',
+    startMin: 1135, endMin: 1170, label: '6:55 – 7:30 PM',
     cells: [
       ...repeat(5, cell('free', '🍎', 'Snack + Fresco', '40m descanso')),
       ...repeat(2, cell('neutral', '🍽️', 'Cena', '7:00 – 8:00 PM')),
@@ -589,4 +569,5 @@ export function getMorningProgressSummary(st: StudyProgressState): {
   const total = steps.length;
   return { done, total, pct: Math.round((done / total) * 100) };
 }
+
 

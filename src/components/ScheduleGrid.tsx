@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react';
+﻿import { lsSet } from '../utils/storage';
+import { useEffect, useState } from 'react';
 import { DAY_COLUMNS, SCHEDULE_ROWS } from '../utils/scheduleData';
 import { makeSlotKey } from '../utils/temarioSchedule';
 import type { CellTag, ResolvedScheduleSlot } from '../utils/types';
@@ -25,8 +26,8 @@ function getTagSurfaceClass(tag: CellTag): string {
 }
 
 export function ScheduleGrid({ activeJsDay, activeColIndex, activeRowStart, isCurrentWeek = true, dayDates, resolvedSlots, onSelectStudyBlock }: ScheduleGridProps) {
-  const [mobileCol, setMobileCol] = useState<number>(() => (isCurrentWeek && activeColIndex >= 0 ? activeColIndex : 0));
-  useEffect(() => { setMobileCol(isCurrentWeek && activeColIndex >= 0 ? activeColIndex : 0); }, [isCurrentWeek, activeColIndex]);
+  const [mobileCol, setMobileCol] = useState<number>(() => { const saved = Number(localStorage.getItem('horario_last_mobile_day_v1')); return Number.isFinite(saved) && saved >= 0 && saved <= 6 ? saved : (isCurrentWeek && activeColIndex >= 0 ? activeColIndex : 0); });
+  useEffect(() => { lsSet('horario_last_mobile_day_v1', mobileCol); }, [mobileCol]);
 
   const getStudyInfo = (colIdx: number, startMin: number, cell: { emoji: string; title: string; subtitle?: string }) => {
     const slot = resolvedSlots[makeSlotKey(colIdx, startMin)];
@@ -37,7 +38,7 @@ export function ScheduleGrid({ activeJsDay, activeColIndex, activeRowStart, isCu
         kicker = `🔁 3 · Minijuegos y Reto${slot.isCompleted ? ' · ✔' : ''}`; mainTitle = `Refuerzo ${nums}`; subTitle = slot.practiceSteps.map((s) => s.title).join(' · '); ariaTitle = mainTitle;
       } else if (slot.primaryStep) {
         const ps = slot.primaryStep;
-        kicker = `${ps.emoji} Tema ${ps.step} · ${(startMin === 480 ? '1 · Teoría y Lógica' : startMin === 545 ? '2 · Memoria Sin Ver (Ctrl)' : '3 · Minijuegos y Reto')}${slot.isCompleted ? ' · ✔' : ''}`;
+        kicker = `${ps.emoji} Tema ${ps.step} · ${(startMin === 540 ? '1 · Teoría y Lógica' : startMin === 605 ? '2 · Memoria Sin Ver (Ctrl)' : '3 · Minijuegos y Reto')}${slot.isCompleted ? ' · ✔' : ''}`;
         mainTitle = ps.title; subTitle = ps.stageName; ariaTitle = `Paso ${ps.step}: ${ps.title}`;
       } else if (slot.completedTrack === 'humanities') {
         kicker = '🏆 Letras'; mainTitle = 'Letras completado'; subTitle = 'Repaso general'; ariaTitle = mainTitle;
@@ -162,5 +163,9 @@ export function ScheduleGrid({ activeJsDay, activeColIndex, activeRowStart, isCu
     </>
   );
 }
+
+
+
+
 
 

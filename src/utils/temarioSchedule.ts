@@ -1,4 +1,5 @@
-﻿import { TEMARIO_DATA } from './scheduleData';
+﻿export type { TemarioFlatStep } from './types';
+import { TEMARIO_DATA } from './scheduleData';
 import type {
   LinkedInteractive,
   ResolvedScheduleSlot,
@@ -11,7 +12,8 @@ import type {
 export const SCHEDULE_START_YEAR = 2026;
 export const SCHEDULE_START_MONTH_INDEX = 11; // Diciembre
 export const SCHEDULE_START_DAY = 14; // Lunes 14 de diciembre de 2026
-export const TOTAL_SCHEDULE_WEEKS = 52; // 1 Año exacto científico
+export const TOPICS_PER_WEEK = 2;
+export const TOTAL_SCHEDULE_WEEKS = 211;
 
 const MONTHS_SHORT_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -22,20 +24,20 @@ export const WEEKDAY_STUDY_SLOTS: ReadonlyArray<{
   timeLabel: string;
   track: 'stem' | 'humanities' | 'practice';
 }> = [
-  { colIdx: 0, dayName: 'Lunes', startMin: 480, timeLabel: '8:00 – 8:45 AM', track: 'stem' },
-  { colIdx: 1, dayName: 'Martes', startMin: 480, timeLabel: '8:00 – 8:45 AM', track: 'stem' },
-  { colIdx: 2, dayName: 'Miércoles', startMin: 480, timeLabel: '8:00 – 8:45 AM', track: 'stem' },
-  { colIdx: 3, dayName: 'Jueves', startMin: 480, timeLabel: '8:00 – 8:45 AM', track: 'stem' },
-  { colIdx: 4, dayName: 'Viernes', startMin: 480, timeLabel: '8:00 – 8:45 AM', track: 'stem' },
-  { colIdx: 0, dayName: 'Lunes', startMin: 545, timeLabel: '9:05 – 9:50 AM', track: 'humanities' },
-  { colIdx: 1, dayName: 'Martes', startMin: 545, timeLabel: '9:05 – 9:50 AM', track: 'humanities' },
-  { colIdx: 2, dayName: 'Miércoles', startMin: 545, timeLabel: '9:05 – 9:50 AM', track: 'humanities' },
-  { colIdx: 3, dayName: 'Jueves', startMin: 545, timeLabel: '9:05 – 9:50 AM', track: 'humanities' },
-  { colIdx: 4, dayName: 'Viernes', startMin: 545, timeLabel: '9:05 – 9:50 AM', track: 'humanities' },
-  { colIdx: 0, dayName: 'Lunes', startMin: 975, timeLabel: '4:15 – 5:00 PM', track: 'practice' },
-  { colIdx: 1, dayName: 'Martes', startMin: 975, timeLabel: '4:15 – 5:00 PM', track: 'practice' },
-  { colIdx: 2, dayName: 'Miércoles', startMin: 975, timeLabel: '4:15 – 5:00 PM', track: 'practice' },
-  { colIdx: 3, dayName: 'Jueves', startMin: 975, timeLabel: '4:15 – 5:00 PM', track: 'practice' },
+  { colIdx: 0, dayName: 'Lunes', startMin: 540, timeLabel: '9:00 – 9:45 AM', track: 'stem' },
+  { colIdx: 1, dayName: 'Martes', startMin: 540, timeLabel: '9:00 – 9:45 AM', track: 'stem' },
+  { colIdx: 2, dayName: 'Miércoles', startMin: 540, timeLabel: '9:00 – 9:45 AM', track: 'stem' },
+  { colIdx: 3, dayName: 'Jueves', startMin: 540, timeLabel: '9:00 – 9:45 AM', track: 'stem' },
+  { colIdx: 4, dayName: 'Viernes', startMin: 540, timeLabel: '9:00 – 9:45 AM', track: 'stem' },
+  { colIdx: 0, dayName: 'Lunes', startMin: 605, timeLabel: '10:05 – 10:50 AM', track: 'humanities' },
+  { colIdx: 1, dayName: 'Martes', startMin: 605, timeLabel: '10:05 – 10:50 AM', track: 'humanities' },
+  { colIdx: 2, dayName: 'Miércoles', startMin: 605, timeLabel: '10:05 – 10:50 AM', track: 'humanities' },
+  { colIdx: 3, dayName: 'Jueves', startMin: 605, timeLabel: '10:05 – 10:50 AM', track: 'humanities' },
+  { colIdx: 4, dayName: 'Viernes', startMin: 605, timeLabel: '10:05 – 10:50 AM', track: 'humanities' },
+  { colIdx: 0, dayName: 'Lunes', startMin: 990, timeLabel: '4:30 – 5:15 PM', track: 'practice' },
+  { colIdx: 1, dayName: 'Martes', startMin: 990, timeLabel: '4:30 – 5:15 PM', track: 'practice' },
+  { colIdx: 2, dayName: 'Miércoles', startMin: 990, timeLabel: '4:30 – 5:15 PM', track: 'practice' },
+  { colIdx: 3, dayName: 'Jueves', startMin: 990, timeLabel: '4:30 – 5:15 PM', track: 'practice' },
 ];
 
 export function makeSlotKey(colIdx: number, startMin: number): string {
@@ -75,19 +77,8 @@ const STEP_BY_NUM = new Map<number, TemarioFlatStep>(FLAT_STEPS.map((s) => [s.st
 // Sem 41-52 (12 sem): 6 temas/sem = 72 temas (Letras y Repaso Final UNI) -> Total = 387
 export function getWeekStepBounds(weekIdx: number): { startIdx: number; endIdx: number } {
   const w = Math.max(0, Math.min(TOTAL_SCHEDULE_WEEKS - 1, Math.floor(weekIdx)));
-  let startIdx = 0;
-  let count = 7;
-  if (w < 5) {
-    startIdx = w * 7;
-    count = 7;
-  } else if (w < 40) {
-    startIdx = 35 + (w - 5) * 8;
-    count = 8;
-  } else {
-    startIdx = 315 + (w - 40) * 6;
-    count = 6;
-  }
-  return { startIdx, endIdx: Math.min(FLAT_STEPS.length, startIdx + count) };
+  const startIdx = w * TOPICS_PER_WEEK;
+  return { startIdx, endIdx: Math.min(FLAT_STEPS.length, startIdx + TOPICS_PER_WEEK) };
 }
 
 export function getStepsForWeek(weekIdx: number): TemarioFlatStep[] {
@@ -150,7 +141,7 @@ export function getWeekScheduleSummary(weekIdx: number): WeekScheduleSummary {
   });
   const weekSteps = getStepsForWeek(safeWeek);
   const first = weekSteps[0], last = weekSteps[weekSteps.length - 1];
-  const rangeTxt = first && last ? `#${first.step}–#${last.step} (${weekSteps.length} temas)` : 'Completado';
+  const rangeTxt = first && last ? `Temas ${first.step} al ${last.step}` : 'Completado';
   const stageNames = uniqueStageNames(weekSteps);
   return {
     weekIdx: safeWeek,
@@ -182,7 +173,7 @@ export function getCourseWeekJumps(): CourseWeekJump[] {
   return TEMARIO_DATA.map((course) => {
     const firstStep = course.sections[0]?.items[0]?.step ?? 1;
     const flatIdx = Math.max(0, FLAT_STEPS.findIndex((s) => s.step === firstStep));
-    const startWeekIdx = flatIdx < 35 ? Math.floor(flatIdx / 7) : flatIdx < 315 ? 5 + Math.floor((flatIdx - 35) / 8) : 40 + Math.floor((flatIdx - 315) / 6);
+    const startWeekIdx = Math.floor(flatIdx / TOPICS_PER_WEEK);
     return {
       id: course.id,
       stageLabel: course.stageLabel,
@@ -226,65 +217,62 @@ export function resolveWeeklyTemarioSlots(
   const safeWeek = clampWeekIndex(weekIdx);
   const { startIdx } = getWeekStepBounds(safeWeek);
   const weekSteps = getStepsForWeek(safeWeek);
+  const topicA = weekSteps[0] ?? null;
+  const topicB = weekSteps[1] ?? topicA;
+  const prevStep = startIdx > 0 ? FLAT_STEPS[startIdx - 1] : null;
   const result: Record<string, ResolvedScheduleSlot> = {};
 
+  const pickTopic = (colIdx: number, startMin: number): TemarioFlatStep | null => {
+    if (colIdx <= 1) return topicA;
+    if (colIdx === 2 && startMin < 900) return topicA;
+    return topicB;
+  };
+
   for (const slot of WEEKDAY_STUDY_SLOTS) {
-    if (slot.track === 'practice') continue;
     const slotKey = makeSlotKey(slot.colIdx, slot.startMin);
     const pinKey = makeWeeklyPinKey(safeWeek, slot.colIdx, slot.startMin);
     const pin = pinMap[pinKey];
     const pinnedStep = pin ? getTemarioStepByNumber(pin.step) : null;
-    if (pinnedStep) {
+    const assigned = pinnedStep ?? pickTopic(slot.colIdx, slot.startMin);
+
+    if (slot.track === 'practice') {
+      const pair: TemarioFlatStep[] = [];
+      if (slot.colIdx === 4 && topicA && topicB && topicA.step !== topicB.step) {
+        pair.push(topicA, topicB);
+      } else if (assigned) {
+        pair.push(assigned);
+        if (slot.colIdx >= 3 && topicA && topicA.step !== assigned.step) pair.push(topicA);
+        else if (prevStep && prevStep.step !== assigned.step) pair.push(prevStep);
+      }
       result[slotKey] = {
-        slotKey, pinKey, colIdx: slot.colIdx, startMin: slot.startMin, track: slot.track,
-        mode: 'manual', primaryStep: pinnedStep, practiceSteps: [], isCompleted: Boolean(temarioMap[`step_${pinnedStep.step}`]),
+        slotKey,
+        colIdx: slot.colIdx,
+        startMin: slot.startMin,
+        timeLabel: slot.timeLabel,
+        track: 'practice',
+        mode: 'practice',
+        primaryStep: assigned,
+        practiceSteps: pair,
+        isPinned: Boolean(pinnedStep),
+        isCompleted: pair.length > 0 && pair.every((s) => Boolean(temarioMap[`step_${s.step}`])),
       };
       continue;
     }
 
-    // Lunes-Jueves (col 0..3): 8:00 AM toma idx 0..3, 9:05 AM toma idx 4..7; Viernes (col 4): consolida los primeros 2 temas de la semana
-    const localIdx = slot.colIdx < 4
-      ? (slot.startMin === 480 ? slot.colIdx : 4 + slot.colIdx)
-      : (slot.startMin === 480 ? 0 : Math.min(1, weekSteps.length - 1));
-    const picked = weekSteps[localIdx] ?? weekSteps[weekSteps.length - 1] ?? null;
-
     result[slotKey] = {
-      slotKey, pinKey, colIdx: slot.colIdx, startMin: slot.startMin, track: slot.track,
-      mode: picked ? 'auto' : 'completed', completedTrack: picked ? undefined : slot.track,
-      primaryStep: picked, practiceSteps: [], isCompleted: picked ? Boolean(temarioMap[`step_${picked.step}`]) : true,
+      slotKey,
+      colIdx: slot.colIdx,
+      startMin: slot.startMin,
+      timeLabel: slot.timeLabel,
+      track: slot.track,
+      mode: pinnedStep ? 'manual' : 'auto',
+      primaryStep: assigned,
+      practiceSteps: [],
+      isPinned: Boolean(pinnedStep),
+      isCompleted: assigned ? Boolean(temarioMap[`step_${assigned.step}`]) : false,
     };
   }
 
-  // Bloque 4:15 PM: Recuperación activa de hoy + Repaso espaciado (Ebbinghaus: -2 días, -7 días, -21 días)
-  for (const slot of WEEKDAY_STUDY_SLOTS) {
-    if (slot.track !== 'practice') continue;
-    const slotKey = makeSlotKey(slot.colIdx, slot.startMin);
-    const pinKey = makeWeeklyPinKey(safeWeek, slot.colIdx, slot.startMin);
-    const pin = pinMap[pinKey];
-    const pinnedStep = pin ? getTemarioStepByNumber(pin.step) : null;
-    if (pinnedStep) {
-      result[slotKey] = {
-        slotKey, pinKey, colIdx: slot.colIdx, startMin: slot.startMin, track: 'practice',
-        mode: 'manual', primaryStep: pinnedStep, practiceSteps: [], isCompleted: Boolean(temarioMap[`step_${pinnedStep.step}`]),
-      };
-      continue;
-    }
-
-    const todayA = result[makeSlotKey(slot.colIdx, 480)]?.primaryStep ?? null;
-    const todayB = result[makeSlotKey(slot.colIdx, 545)]?.primaryStep ?? null;
-    const spacedLag = slot.colIdx === 0 ? 7 : slot.colIdx === 1 ? 2 : slot.colIdx === 2 ? 14 : 28;
-    const spacedReview = startIdx - spacedLag >= 0 ? FLAT_STEPS[startIdx - spacedLag] : null;
-    const practiceSteps = [todayA, todayB, spacedReview].filter(
-      (s, idx, arr): s is TemarioFlatStep => s !== null && arr.findIndex((x) => x?.step === s.step) === idx,
-    );
-
-    result[slotKey] = {
-      slotKey, pinKey, colIdx: slot.colIdx, startMin: slot.startMin, track: 'practice',
-      mode: practiceSteps.length > 0 ? 'practice' : 'completed',
-      primaryStep: practiceSteps[0] ?? null, practiceSteps,
-      isCompleted: practiceSteps.length === 0 || practiceSteps.every((s) => Boolean(temarioMap[`step_${s.step}`])),
-    };
-  }
   return result;
 }
 
@@ -303,3 +291,9 @@ export function getNextPendingStepAfter(currentStepNum: number, _track: 'stem' |
   for (const s of FLAT_STEPS) if (s.step !== currentStepNum && !temarioMap[`step_${s.step}`]) return s;
   return null;
 }
+
+
+
+
+
+
