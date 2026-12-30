@@ -494,11 +494,11 @@ export default function App() {
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
             <button
               type="button"
               onClick={() => setModal({ kind: 'temario' })}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#7c3aed] to-[#9333ea] text-white shadow-md shadow-purple-950/50 hover:shadow-purple-700/40 hover:brightness-110"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold leading-none transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#7c3aed] to-[#9333ea] text-white shadow-md shadow-purple-950/50 hover:shadow-purple-700/40 hover:brightness-110"
             >
               <BookOpen className="h-3.5 w-3.5" />
               <span>Temario ({temarioSummary.done}/{temarioSummary.total})</span>
@@ -507,7 +507,7 @@ export default function App() {
             <button
               type="button"
               style={{ display: 'none' }} onClick={() => setModal({ kind: 'plan' })}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f5d0fe] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold leading-none transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f5d0fe] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
             >
               <Calendar className="h-3.5 w-3.5" />
               <span>Plan</span>
@@ -516,7 +516,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setModal({ kind: 'stats' })}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f5d0fe] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold leading-none transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f5d0fe] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
             >
               <BarChart3 className="h-3.5 w-3.5" />
               <span>Informe</span>
@@ -526,7 +526,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setModal({ kind: 'repaso' })}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#c026d3] to-[#e11d48] text-white shadow-md shadow-fuchsia-950/50 hover:brightness-110"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold leading-none transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#c026d3] to-[#e11d48] text-white shadow-md shadow-fuchsia-950/50 hover:brightness-110"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Repasar ({totalDueCount})</span>
@@ -534,7 +534,7 @@ export default function App() {
             )}
 
             {cloudUser ? (
-              <div onClick={() => setShowAuthModal(true)} title="Haz clic para asociar o editar tu número de celular" className="cursor-pointer inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-emerald-500/40 bg-emerald-950/40 text-emerald-200 shadow-sm hover:border-emerald-400 hover:bg-emerald-900/50">
+              <div onClick={() => setShowAuthModal(true)} title="Haz clic para asociar o editar tu número de celular" className="cursor-pointer inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold leading-none transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-emerald-500/40 bg-emerald-950/40 text-emerald-200 shadow-sm hover:border-emerald-400 hover:bg-emerald-900/50">
                 <Cloud className="h-3.5 w-3.5 text-emerald-400" />
                 <span className="max-w-[105px] truncate">
                   {cloudUser.email || cloudUser.phoneNumber || 'Cuenta activa'}
@@ -557,26 +557,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setShowAuthModal(true)}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#9333ea] to-[#c026d3] font-extrabold text-white shadow-md hover:brightness-110"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold leading-none transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#9333ea] to-[#c026d3] font-extrabold text-white shadow-md hover:brightness-110"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 <span>Iniciar sesión</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                if (!window.confirm('¿Seguro que deseas reiniciar TODO tu progreso al 0% (temas, repeticiones 3/3·5/5·3/3, notas, racha y puntos débiles) tanto aquí como en la nube?')) return;
-                resetAllProgress();
-                window.location.reload();
-              }}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-rose-500/40 bg-rose-950/35 text-rose-200 shadow-sm hover:border-rose-400 hover:bg-rose-900/50 hover:text-white"
-              title="Reiniciar todos los porcentajes y progreso a 0%"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reiniciar 0%</span>
-            </button>
-            <button type="button" onClick={() => { void logoutCloud(); sessionStorage.removeItem('horario_unlocked_v1'); localStorage.removeItem('horario_trusted_device_v1'); setUnlocked(false); }} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f0abfc] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white" title="Bloquear pantalla"><Lock className="h-3.5 w-3.5" /><span>Bloquear</span></button>
             {dayAdaptation?.waitingReturn && dayAdaptation.scenario === 'outing' && (
               <button
                 type="button"
@@ -621,7 +607,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setShowDayAdapter(true)}
-              className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border shadow-sm ${
+              className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold leading-none transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border shadow-sm ${
                 dayAdaptation
                   ? 'border-amber-400 bg-amber-950/50 text-amber-200'
                   : 'border-[#3b285c] bg-[#1e1830]/90 text-[#f5d0fe] hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white'
@@ -633,7 +619,7 @@ export default function App() {
                         <button
               type="button"
               onClick={cycleVisualTheme}
-              title={visualTheme === 'dark' ? 'Noche Original (clic para Noche Cálida sin luz azul)' : 'Noche Cálida (clic para volver a Noche Original)'} className="shrink-0 whitespace-nowrap rounded-xl border border-[#3a285c] bg-[#130f20] px-2.5 py-1.5 font-mono text-xs font-extrabold text-[#f5d0fe] hover:border-fuchsia-400/50">{visualTheme === 'dark' ? '🌌' : '🕯️'} {clock.time}
+              title={visualTheme === 'dark' ? 'Noche Original (clic para Noche Cálida sin luz azul)' : 'Noche Cálida (clic para volver a Noche Original)'} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#3a285c] bg-[#130f20] px-3 font-mono text-xs font-extrabold leading-none text-[#f5d0fe] hover:border-fuchsia-400/50">{visualTheme === 'dark' ? '🌌' : '🕯️'} {clock.time}
             </button>
           </div>
         </div>
@@ -671,7 +657,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
             <button
               type="button"
               disabled={selectedWeekIdx <= 0}
@@ -740,6 +726,30 @@ export default function App() {
                 );
               })}
             </select>
+            <div className="ml-auto flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!window.confirm('¿Seguro que deseas reiniciar TODO tu progreso al 0% (temas, repeticiones 3/3·5/5·3/3, notas, racha y puntos débiles) tanto aquí como en la nube?')) return;
+                  resetAllProgress();
+                  window.location.reload();
+                }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-950/35 px-2.5 text-xs font-bold text-rose-200 transition hover:border-rose-400 hover:bg-rose-900/50 hover:text-white"
+                title="Reiniciar todos los porcentajes y progreso a 0%"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reiniciar 0%</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { void logoutCloud(); sessionStorage.removeItem('horario_unlocked_v1'); localStorage.removeItem('horario_trusted_device_v1'); setUnlocked(false); }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[#3b285c] bg-[#1e1830] px-2.5 text-xs font-bold text-[#f0abfc] transition hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
+                title="Bloquear pantalla"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                <span>Bloquear</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -762,7 +772,7 @@ export default function App() {
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
                     <span
                       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide ${
                         isAdaptedMode
@@ -984,6 +994,17 @@ export default function App() {
       )}    </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
 
 
 
