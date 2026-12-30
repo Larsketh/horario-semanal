@@ -235,11 +235,7 @@ export function resolveWeeklyTemarioSlots(
   const carryTopicAToday = isCurrentW && topicA && !temarioMap[`step_${topicA.step}`] && (todayCol > 2 || (todayCol === 2 && nowMin >= 650));
 
   const pickTopic = (colIdx: number, startMin: number): TemarioFlatStep | null => {
-    if (carryTopicAToday) {
-      if (colIdx < 3) return topicA;
-      if (colIdx === 3 && startMin < 900) return topicA;
-      return topicB;
-    }
+    if (carryTopicAToday && colIdx === todayCol && startMin === 990) return topicA;
     if (colIdx <= 1) return topicA;
     if (colIdx === 2 && startMin < 900) return topicA;
     return topicB;
@@ -309,6 +305,7 @@ export function getNextPendingStepAfter(currentStepNum: number, _track: 'stem' |
   for (const s of FLAT_STEPS) if (s.step !== currentStepNum && !temarioMap[`step_${s.step}`]) return s;
   return null;
 }
+
 
 
 

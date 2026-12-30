@@ -34,16 +34,25 @@ export function ScheduleGrid({ activeJsDay, activeColIndex, activeRowStart, isCu
 
   const fmtSlotMin = (m: number) => { const h24 = Math.floor(m / 60) % 24; const mm = String(m % 60).padStart(2, '0'); return `${h24 % 12 === 0 ? 12 : h24 % 12}:${mm} ${h24 >= 12 ? 'PM' : 'AM'}`; };
   const getStudyInfo = (colIdx: number, startMin: number, cell: { emoji: string; title: string; subtitle?: string }) => {
+    const isoDate = dayDates?.[colIdx]?.isoDate ?? '';
+    if (isoDate && isoDate < '2026-12-30' && cell.title !== 'Despertar 7:00') {
+      return {
+        kicker: '⏭️ Previo al inicio',
+        mainTitle: 'Inicio del plan: Miércoles 30 Dic',
+        subTitle: 'Arranque oficial hoy',
+        ariaTitle: 'Inicio del plan: Miércoles 30 Dic',
+      };
+    }
     const slot = resolvedSlots[makeSlotKey(colIdx, startMin)];
     let kicker = '', mainTitle = `${cell.emoji} ${cell.title}`, subTitle = cell.subtitle ?? '', ariaTitle = cell.title;
-    if (slot) {
+    if (slot) { const nowD = new Date(); const jsD = nowD.getDay(); const tCol = jsD === 0 ? 6 : jsD - 1; const nMin = nowD.getHours() * 60 + nowD.getMinutes(); const isPastUncompleted = isCurrentWeek && !slot.isCompleted && colIdx === tCol && nMin > startMin + 45; const isCarriedHere = isCurrentWeek && !slot.isCompleted && colIdx === tCol && startMin === 990 && nMin >= 650;
       if (slot.mode === 'practice' && slot.practiceSteps.length > 0) {
         const nums = slot.practiceSteps.map((s) => `Tema ${s.step}`).join(' + ');
         kicker = `🔁 3 · Minijuegos y Reto${slot.isCompleted ? ' · ✔' : ''}`; mainTitle = `Refuerzo ${nums}`; subTitle = slot.practiceSteps.map((s) => s.title).join(' · '); ariaTitle = mainTitle;
       } else if (slot.primaryStep) {
         const ps = slot.primaryStep;
         kicker = `${ps.emoji} Tema ${ps.step} · ${(startMin === 540 || startMin === 990 ? '1 · Teoría y Lógica' : startMin === 605 ? '2 · Memoria Sin Ver (Ctrl)' : '3 · Minijuegos y Reto')}${slot.isCompleted ? ' · ✔' : ''}`;
-        mainTitle = ps.title; subTitle = ps.stageName; ariaTitle = `Paso ${ps.step}: ${ps.title}`;
+        mainTitle = ps.title; subTitle = ps.stageName; if (isPastUncompleted) { kicker = '⏭️ Pasó sin entrar · Reubicado'; } else if (isCarriedHere) { kicker = '↪ Reubicado · ' + kicker; } ariaTitle = `Paso ${ps.step}: ${ps.title}`;
       } else if (slot.completedTrack === 'humanities') {
         kicker = '🏆 Letras'; mainTitle = 'Letras completado'; subTitle = 'Repaso general'; ariaTitle = mainTitle;
       } else {
@@ -296,6 +305,10 @@ export function ScheduleGrid({ activeJsDay, activeColIndex, activeRowStart, isCu
     </>
   );
 }
+
+
+
+
 
 
 
