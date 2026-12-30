@@ -218,7 +218,17 @@ export function ScheduleGrid({ activeJsDay, activeColIndex, activeRowStart, isCu
                       const t1 = wokeM + 25;
                       const origT2 = Math.min(endCell, t1 + 25);
                       const missedStudy1 = liveNow > origT2;
-                      const s1Start = missedStudy1 ? Math.min(endCell - 25, liveNow) : t1;
+                      let s1Start = t1;
+                      if (missedStudy1) {
+                        const pinKey = `pin_s1_${nowD.toISOString().slice(0, 10)}`;
+                        const savedPin = Number(localStorage.getItem(pinKey) || 0);
+                        if (savedPin > 0) {
+                          s1Start = savedPin;
+                        } else {
+                          s1Start = Math.min(endCell - 25, liveNow);
+                          try { localStorage.setItem(pinKey, String(s1Start)); } catch {}
+                        }
+                      }
                       const s1End = Math.min(endCell, s1Start + 25);
                       const pEnd = Math.min(endCell, s1End + 15);
                       const s2End = Math.min(endCell, pEnd + 25);
@@ -286,6 +296,7 @@ export function ScheduleGrid({ activeJsDay, activeColIndex, activeRowStart, isCu
     </>
   );
 }
+
 
 
 
