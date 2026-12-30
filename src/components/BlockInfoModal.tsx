@@ -17,13 +17,13 @@ interface BlockInfoModalProps {
 }
 
 const MARVIN_TASKS: Record<number, string[]> = {
-  0: ['🍽️ Ollas cena + gabinetes', '🚿 Baño 2do piso completo', '🧹 Trapear sala con clorox', '🪟 Ventanas sala'],
-  1: ['🍽️ Ollas almuerzo + gabinetes', '🚿 Baño 1er piso completo', '🧽 Trapear cocina', '🏡 Limpiar exterior y fachada'],
-  2: ['🔥 Limpiar estufa y grasa', '🪑 Mesa comedor y sillas', '🌿 Patio cocina', '🧊 Refrigerador'],
-  3: ['🍽️ Ollas cena + gabinetes', '🚿 Baño 2do piso completo', '🧹 Trapear sala con clorox', '🏠 Limpiar 3er piso'],
-  4: ['🍽️ Ollas almuerzo + gabinetes', '🚿 Baño 1er piso completo', '🧽 Trapear cocina', '🧺 Ordenar mesas cocina'],
-  5: ['🔥 Limpiar estufa y grasa', '🪑 Mesa comedor y sillas', '🌿 Patio cocina', '🪜 Escaleras y pasadizo'],
-  6: ['🍽️ Ollas cena + gabinetes', '🚿 Baño 2do piso completo', '🧹 Trapear sala con clorox', '🪟 Ventanas sala'],
+  0: ['🍽️ 1. Remojar ollas cena + gabinetes', '🪟 2. Ventanas sala (arriba)', '🚿 3. Baño 2do piso completo', '🧹 4. Trapear sala con clorox (final)'],
+  1: ['🍽️ 1. Remojar ollas alm. + gabinetes', '🚿 2. Baño 1er piso completo', '🧽 3. Trapear cocina', '🏡 4. Limpiar exterior y fachada (final)'],
+  2: ['🔥 1. Remojar estufa y grasa', '🧊 2. Refrigerador (adentro → afuera)', '🪑 3. Mesa comedor y sillas', '🌿 4. Patio cocina (al final)'],
+  3: ['🍽️ 1. Remojar ollas cena + gabinetes', '🏠 2. Limpiar 3er piso (arriba)', '🚿 3. Baño 2do piso completo', '🧹 4. Trapear sala con clorox (final)'],
+  4: ['🍽️ 1. Remojar ollas alm. + gabinetes', '🧺 2. Ordenar mesas cocina', '🚿 3. Baño 1er piso completo', '🧽 4. Trapear cocina (final)'],
+  5: ['🔥 1. Remojar estufa y grasa', '🪜 2. Escaleras y pasadizo (arriba → abajo)', '🪑 3. Mesa comedor y sillas', '🌿 4. Patio cocina (al final)'],
+  6: ['🍽️ 1. Remojar ollas cena + gabinetes', '🪟 2. Ventanas sala (arriba)', '🚿 3. Baño 2do piso completo', '🧹 4. Trapear sala con clorox (final)'],
 };
 
 function getBlockDescription(block: SelectedBlockData): string {
@@ -198,6 +198,7 @@ export const BlockInfoModal: React.FC<BlockInfoModalProps> = ({ block, isCurrent
     </div>
   );
 };
+
 
 
 

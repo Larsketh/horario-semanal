@@ -216,14 +216,30 @@ export function resolveWeeklyTemarioSlots(
   weekIdx = 0,
 ): Record<string, ResolvedScheduleSlot> {
   const safeWeek = clampWeekIndex(weekIdx);
-  const { startIdx } = getWeekStepBounds(safeWeek);
-  const weekSteps = getStepsForWeek(safeWeek);
-  const topicA = weekSteps[0] ?? null;
-  const topicB = weekSteps[1] ?? topicA;
-  const prevStep = startIdx > 0 ? FLAT_STEPS[startIdx - 1] : null;
+  const now = new Date();
+  const isCurrentW = safeWeek === getWeekIndexForDate(now);
+  const jsD = now.getDay();
+  const todayCol = jsD === 0 ? 6 : jsD - 1;
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+
+  // Cola viva: arranca siempre desde el primer tema pendiente real del temario
+  const pendingSteps = FLAT_STEPS.filter((s) => !temarioMap[`step_${s.step}`]);
+  const livePool = pendingSteps.length > 0 ? pendingSteps : FLAT_STEPS;
+  const offset = isCurrentW ? 0 : Math.max(0, (safeWeek - getWeekIndexForDate(now)) * 2);
+  const topicA = livePool[offset] ?? livePool[0] ?? null;
+  const topicB = livePool[offset + 1] ?? topicA;
+  const firstDone = FLAT_STEPS.filter((s) => Boolean(temarioMap[`step_${s.step}`])).slice(-1)[0] ?? null;
   const result: Record<string, ResolvedScheduleSlot> = {};
 
+  // Si hoy ya pasó la mañana (>= 10:50 AM) y Tema A sigue pendiente, arrastra Tema A en cascada
+  const carryTopicAToday = isCurrentW && topicA && !temarioMap[`step_${topicA.step}`] && (todayCol > 2 || (todayCol === 2 && nowMin >= 650));
+
   const pickTopic = (colIdx: number, startMin: number): TemarioFlatStep | null => {
+    if (carryTopicAToday) {
+      if (colIdx < 3) return topicA;
+      if (colIdx === 3 && startMin < 900) return topicA;
+      return topicB;
+    }
     if (colIdx <= 1) return topicA;
     if (colIdx === 2 && startMin < 900) return topicA;
     return topicB;
@@ -235,15 +251,16 @@ export function resolveWeeklyTemarioSlots(
     const pin = pinMap[pinKey];
     const pinnedStep = pin ? getTemarioStepByNumber(pin.step) : null;
     const assigned = pinnedStep ?? pickTopic(slot.colIdx, slot.startMin);
+    const isRecoveredStudySlot = Boolean(carryTopicAToday && !pinnedStep && slot.colIdx === 2 && slot.startMin === 990);
 
-    if (slot.track === 'practice') {
+    if (slot.track === 'practice' && !isRecoveredStudySlot) {
       const pair: TemarioFlatStep[] = [];
       if (slot.colIdx === 4 && topicA && topicB && topicA.step !== topicB.step) {
         pair.push(topicA, topicB);
       } else if (assigned) {
         pair.push(assigned);
         if (slot.colIdx >= 3 && topicA && topicA.step !== assigned.step) pair.push(topicA);
-        else if (prevStep && prevStep.step !== assigned.step) pair.push(prevStep);
+        else if (firstDone && firstDone.step !== assigned.step) pair.push(firstDone);
       }
       result[slotKey] = {
         slotKey, pinKey: slotKey,
@@ -292,6 +309,7 @@ export function getNextPendingStepAfter(currentStepNum: number, _track: 'stem' |
   for (const s of FLAT_STEPS) if (s.step !== currentStepNum && !temarioMap[`step_${s.step}`]) return s;
   return null;
 }
+
 
 
 

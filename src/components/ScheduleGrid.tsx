@@ -42,7 +42,7 @@ export function ScheduleGrid({ activeJsDay, activeColIndex, activeRowStart, isCu
         kicker = `🔁 3 · Minijuegos y Reto${slot.isCompleted ? ' · ✔' : ''}`; mainTitle = `Refuerzo ${nums}`; subTitle = slot.practiceSteps.map((s) => s.title).join(' · '); ariaTitle = mainTitle;
       } else if (slot.primaryStep) {
         const ps = slot.primaryStep;
-        kicker = `${ps.emoji} Tema ${ps.step} · ${(startMin === 540 ? '1 · Teoría y Lógica' : startMin === 605 ? '2 · Memoria Sin Ver (Ctrl)' : '3 · Minijuegos y Reto')}${slot.isCompleted ? ' · ✔' : ''}`;
+        kicker = `${ps.emoji} Tema ${ps.step} · ${(startMin === 540 || startMin === 990 ? '1 · Teoría y Lógica' : startMin === 605 ? '2 · Memoria Sin Ver (Ctrl)' : '3 · Minijuegos y Reto')}${slot.isCompleted ? ' · ✔' : ''}`;
         mainTitle = ps.title; subTitle = ps.stageName; ariaTitle = `Paso ${ps.step}: ${ps.title}`;
       } else if (slot.completedTrack === 'humanities') {
         kicker = '🏆 Letras'; mainTitle = 'Letras completado'; subTitle = 'Repaso general'; ariaTitle = mainTitle;
@@ -296,6 +296,7 @@ export function ScheduleGrid({ activeJsDay, activeColIndex, activeRowStart, isCu
     </>
   );
 }
+
 
 
 

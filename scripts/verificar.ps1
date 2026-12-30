@@ -56,7 +56,7 @@ try {
     if (-not $bimCheck.Contains("MARVIN_TASKS[block.colIdx]")) { throw "Capa 26 Logica: Cartel de limpieza sin tareas reales" }
     $layers++
 
-    # Capa 27: Compilación TypeScript 0 errores
+    $tsCheck = Get-Content (Join-Path $root "src\utils\temarioSchedule.ts") -Raw -Encoding UTF8; if (-not $tsCheck.Contains("carryTopicAToday")) { throw "Capa Cascada Adaptativa Semanal rota" }; $layers++; # Capa 28: Compilación TypeScript 0 errores
     npx.cmd tsc --noEmit
     if ($LASTEXITCODE -ne 0) { throw "Errores de TypeScript" }
     $layers++
@@ -70,6 +70,7 @@ try {
 } finally {
     Pop-Location
 }
+
 
 
 
