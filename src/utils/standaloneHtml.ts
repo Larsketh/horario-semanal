@@ -140,8 +140,8 @@ export function generateStandaloneHtml(): string {
   </div>
   <div class="tips">
     <div class="tip-pill"><strong>🚿 Regla Calor Pisco:</strong> Ducha rápida 5m al despertar + ducha completa 6:25 PM después de limpiar (nunca antes).</div>
-    <div class="tip-pill"><strong>🗑️ Cero Olores/Moscas:</strong> Trastes se lavan apenas terminas de almorzar/cenar y basura orgánica sale 8:00 PM.</div>
-    <div class="tip-pill"><strong>☀️ Limpieza sin Sol:</strong> Tareas físicas movidas a las 6:00 PM o 4:30 PM cuando baja el calor.</div>
+    <div class="tip-pill"><strong>🗑️ Ollas + Gabinetes: En almuerzo (Mar/Vie) o cena (Lun/Jue/Dom) y botar la basura juntos 8:00 PM.</strong> Trastes se lavan apenas terminas de almorzar/cenar y basura orgánica sale 8:00 PM.</div>
+    <div class="tip-pill"><strong>☀️ Limpieza (6:10 PM Lun–Vie / 4:30 PM Sáb–Dom) + Botar basura juntos 8:00 PM.</strong> Tareas físicas movidas a las 6:00 PM o 4:30 PM cuando baja el calor.</div>
   </div>
 </div>
 <div class="modal-overlay" id="studyModal" onclick="if(event.target===this) closeModal()">
@@ -165,7 +165,7 @@ export function generateStandaloneHtml(): string {
     [590,780,'9:50 – 1:00 PM',[...x(5,c(FR,'🎮','Libre Mañana','Premio 3h 10m')),c(EX,'💪','Calistenia Full','10:30 – 12:30 PM'),c(FR,'🎮','Libre Mañana','10:30 – 1:00 PM')]],
     [780,885,'1:00 – 2:45 PM',[...x(5,c('','🍽️','Almuerzo + Trastes','Lavar al toque (evita olor)')),c('','🚿','Ducha + Almuerzo','12:30 – 2:15 PM'),c('','🍽️','Almuerzo + Trastes','1:00 – 2:30 PM')]],
     [885,975,'2:45 – 4:15 PM',[...x(5,c(FR,'🎮','Libre Sombra','Hora pico calor (1h 30m)')),c(FR,'🎮','Libre Sombra','2:15 – 4:30 PM'),c(FR,'🎮','Libre Sombra','2:30 – 4:30 PM')]],
-    [975,1020,'4:15 – 5:00 PM',[c(ST,'🧠','Suma Mental','Aritmética'),c(ST,'🔁','Práctica Martes','Refuerzo'),c(ST,'🔁','Práctica Miércoles','Refuerzo'),c(ST,'🔁','Práctica Jueves','Refuerzo'),c(FR,'🎉','Tarde Libre','Premio semanal'),c(CL,'🧹','Limpieza Profunda*','4:30–6:00 (Ya bajó sol)'),c(CL,'🛏️','Poner Sábanas','4:30–5:30 + Orden cuarto')]],
+    [975,1020,'4:15 – 5:00 PM',[c(ST,'🧠','Suma Mental','Aritmética'),c(ST,'🔁','Práctica Martes','Refuerzo'),c(ST,'🔁','Práctica Miércoles','Refuerzo'),c(ST,'🔁','Práctica Jueves','Refuerzo'),c(FR,'🎉','Tarde Libre','Premio semanal'),c(CL,'🧹','Limpieza','Patio cocina, estufa, mesa comedor y escaleras'),c(CL,'🛏️','Limpieza','Ollas cena, baño 2do, trapear clorox, ventanas')]],
     [1020,1080,'5:00 – 6:00 PM',[c(EX,'💪','Calistenia','Empuje + Core'),c(EX,'💪','Calistenia','L-Sit + Core'),c(EX,'💪','Calistenia','Tirón'),c(EX,'💪','Calistenia','Piernas + Movilidad'),c(EX,'💪','Calistenia','Full Body'),arrow('⬇️ (sigue limpieza)'),c(FR,'🎮','Libre Tarde','5:30 – 7:00 PM')]],
     [1080,1105,'6:00 – 6:25 PM',[c(CL,'🧹','Cuarto + Ropa Sudada','Tender/lavar ropa + orden'),c(CL,'🧹','Escaleras + Pasadizo','Barrer + trapear fresco'),c(CL,'🧹','Estufa + Mesones','Cocina sin grasa'),c(CL,'🧹','Sala + Comedor','Barrer + trapear fresco'),c(CL,'🧹','Escaleras + Pasadizo','Barrer + trapear fresco'),c(FR,'🎮','Libre','6:00 – 7:00 PM'),arrow('⬇️ (sigue libre)')]],
     [1105,1130,'6:25 – 6:50 PM',[...x(5,c('','🚿','Ducha Post-Entreno','Quitar sudor + ropa limpia')),...x(2,c('','🚿','Ducha Fresca','6:30 – 7:00 PM'))]],
@@ -1012,5 +1012,9 @@ export function generateStandaloneHtml(): string {
 </html>
 `;
 }
+
+
+
+
 
 

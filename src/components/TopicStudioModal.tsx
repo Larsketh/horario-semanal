@@ -1,5 +1,14 @@
-﻿import { MobileNumpad } from './MobileNumpad';
+﻿import { Level5DiplomaGame } from './Level5DiplomaGame';
+import { Level4MultipleGame } from './Level4MultipleGame';
+import { Level3ShuffledGame } from './Level3ShuffledGame';
+import { Level2DragGame } from './Level2DragGame';
+import { Level1OrderGame } from './Level1OrderGame';
+import { SpeedAnimalReport, TimedAttemptItem } from './SpeedAnimalReport';
+import { MasteryIntroGate } from './MasteryIntroGate';
+import { MobileNumpad } from './MobileNumpad';
 import { addActiveStudySeconds } from '../utils/studyStreak';
+import { getTodayAdaptation, resolveLiveAdaptation } from '../utils/dayAdapter';
+import { getAdaptiveReportState } from '../utils/adaptiveEngine';
 import { lsSet } from '../utils/storage';
 import { getWeakSpotsForStep, injectWeakSpots, recordPracticeAttempt } from '../utils/weakSpots';
 import { TopicTheoryCard } from './TopicTheoryCard';
@@ -105,16 +114,18 @@ export function TopicStudioModal({
 
   const [hiddenSections, setHiddenSections] = useState<Record<string, boolean>>({});
   const [repDone, setRepDone] = useState<Record<string, number>>({ guia: 0, solo: 0, mix: 0 });
-  const [tab, setTab] = useState<StudioTab>(initialTab);
+  const [tab, setTab] = useState<'estudiar' | 'practicar' | 'minijuegos' | 'repasar'>('estudiar');
   const [showPicker, setShowPicker] = useState(false);
   const [pickerStageId, setPickerStageId] = useState<string>(
     () => stepMeta?.stageId ?? TEMARIO_DATA[0].id,
   );
   const [pickerStepNum, setPickerStepNum] = useState<number>(step);
 
-  // Block 45:00 study timer
-  const [blockSecsLeft, setBlockSecsLeft] = useState(45 * 60);
-  const [blockRunning, setBlockRunning] = useState(true);
+    const liveAdaptation = resolveLiveAdaptation(getTodayAdaptation());
+  const autoReport = getAdaptiveReportState(Math.max(0, step - 1)); const targetBlockMins = autoReport.autoBlockMinutes;
+  const targetBlockSecs = targetBlockMins * 60;
+  const [blockSecsLeft, setBlockSecsLeft] = useState(targetBlockSecs);
+  const [blockRunning, setBlockRunning] = useState(liveAdaptation?.scenario !== 'unwell');
 
   // Study theory read-time tracking
   const studyStartRef = useRef<number>(Date.now());
@@ -131,14 +142,22 @@ export function TopicStudioModal({
     hint: string;
   } | null>(null);
   const [pracDone, setPracDone] = useState(false);
+  const [pracAttempts, setPracAttempts] = useState<TimedAttemptItem[]>([]);
+  const [gameAttempts, setGameAttempts] = useState<TimedAttemptItem[]>([]);
+  const [liveSec, setLiveSec] = useState(0);
   const pracStartRef = useRef<number>(Date.now());
   useEffect(() => { if (readOnly) return; const id = window.setInterval(() => { if (!document.hidden) addActiveStudySeconds(5); }, 5000); return () => window.clearInterval(id); }, [readOnly, step]);
   const qStartRef = useRef<number>(Date.now());
+  useEffect(() => { const t = window.setInterval(() => setLiveSec(Number(((Date.now() - qStartRef.current) / 1000).toFixed(1))), 200); return () => window.clearInterval(t); }, []);
   const [speedBadge, setSpeedBadge] = useState<string | null>(null);
   const [weakList, setWeakList] = useState(() => getWeakSpotsForStep(step));
 
   // Minijuegos state
-  const [gameMode, setGameMode] = useState<'menu' | 'g1' | 'g2'>('menu');
+  useEffect(() => { const fn = () => setTab('minijuegos'); window.addEventListener('go-levels-block', fn); return () => window.removeEventListener('go-levels-block', fn); }, []);
+  const [gameMode, setGameMode] = useState<'menu' | 'lvl1' | 'lvl2' | 'lvl3' | 'lvl4' | 'lvl5' | 'g1' | 'g2'>('menu');
+  const [maxLvl, setMaxLvl] = useState<number>(() => { try { return Number(localStorage.getItem('levels_unlocked_step_' + step) || '1') || 1; } catch { return 1; } });
+  useEffect(() => { try { setMaxLvl(Number(localStorage.getItem('levels_unlocked_step_' + step) || '1') || 1); } catch { setMaxLvl(1); } }, [step]);
+  const unlockLevel = (lvl: number) => { setMaxLvl((prev) => { const next = Math.max(prev, lvl); try { localStorage.setItem('levels_unlocked_step_' + step, String(next)); } catch {} return next; }); };
   const [gameQ, setGameQ] = useState<TopicQuestion | null>(null);
   const [gameHits, setGameHits] = useState(0);
   const [gameStreak, setGameStreak] = useState(0);
@@ -178,8 +197,8 @@ export function TopicStudioModal({
 
   // Reset interactive subviews whenever step changes
   useEffect(() => {
-    setTab(initialTab);
-    setBlockSecsLeft(45 * 60); setBlockRunning(true); setShowPicker(false);
+    setTab('estudiar');
+    setBlockSecsLeft(targetBlockSecs); setBlockRunning(liveAdaptation?.scenario !== 'unwell'); setShowPicker(false);
     setPickerStageId(stepMeta?.stageId ?? TEMARIO_DATA[0].id);
     setPickerStepNum(step);
     studyStartRef.current = Date.now();
@@ -189,7 +208,7 @@ export function TopicStudioModal({
     setPracQuestions(injectWeakSpots(step, buildTopicQuiz(step, 6))); setWeakList(getWeakSpotsForStep(step)); setSpeedBadge(null); qStartRef.current = Date.now();
     setPracIdx(0);
     setPracHits(0);
-    setPracFails([]);
+    setPracFails([]); setPracAttempts([]); setGameAttempts([]);
     setPracFeedback(null);
     setPracDone(false);
     pracStartRef.current = Date.now();
@@ -213,12 +232,12 @@ export function TopicStudioModal({
           setPracQuestions(injectWeakSpots(step, buildTopicQuiz(step, 6))); setWeakList(getWeakSpotsForStep(step)); setSpeedBadge(null); qStartRef.current = Date.now();
           setPracIdx(0);
           setPracHits(0);
-          setPracFails([]);
+          setPracFails([]); setPracAttempts([]); setGameAttempts([]);
           setPracDone(false);
           setGameMode('menu');
           setRepMode('hub');
           setStudySavedMsg('⏰ Tiempo terminado: la sesión se reinició desde el inicio.');
-          return 45 * 60;
+          return targetBlockSecs;
         }
         return prev - 1;
       });
@@ -294,7 +313,7 @@ export function TopicStudioModal({
     setPracQuestions(injectWeakSpots(step, buildTopicQuiz(step, 6))); setWeakList(getWeakSpotsForStep(step)); setSpeedBadge(null); qStartRef.current = Date.now();
     setPracIdx(0);
     setPracHits(0);
-    setPracFails([]);
+    setPracFails([]); setPracAttempts([]); setGameAttempts([]);
     setPracFeedback(null);
     setPracDone(false);
     pracStartRef.current = Date.now();
@@ -304,6 +323,10 @@ export function TopicStudioModal({
     if (pracDone) return;
     const cur = pracQuestions[pracIdx];
     const elapsed = Date.now() - qStartRef.current;
+    const secItem = Number((elapsed / 1000).toFixed(1));
+    const rightAns = choice.trim().toLowerCase() === cur.ans.trim().toLowerCase();
+    setPracAttempts((prev) => [...prev, { q: cur.q, userAns: choice, correctAns: cur.ans, isRight: rightAns, seconds: secItem }]);
+    qStartRef.current = Date.now();
     const speedStatus = recordPracticeAttempt(step, cur, choice.trim().toLowerCase() === cur.ans.trim().toLowerCase(), elapsed);
     setWeakList(getWeakSpotsForStep(step));
     setSpeedBadge(speedStatus === 'wrong' ? '🔥 Fallo guardado: volverá a salir' : speedStatus === 'slow' ? `⚡ Lento (s): se reforzará` : `⚡ ¡Rápido! s`);
@@ -376,6 +399,9 @@ export function TopicStudioModal({
   const handleAnswerMinigame = (rawAnswer: string) => {
     if (!gameQ || gameStatus !== 'playing') return;
     const isRight = rawAnswer.trim().toLowerCase() === gameQ.ans.trim().toLowerCase();
+    const gSec = Number(((Date.now() - qStartRef.current) / 1000).toFixed(1));
+    setGameAttempts((prev) => [...prev, { q: gameQ.q, userAns: rawAnswer, correctAns: gameQ.ans, isRight, seconds: gSec }]);
+    qStartRef.current = Date.now();
 
     if (gameMode === 'g1') {
       if (isRight) {
@@ -594,7 +620,7 @@ export function TopicStudioModal({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#c4b5fd]">
               <span className="font-mono-tabular font-bold text-[#e879f9]">
-                Paso #{step} de 350
+                Paso #{step} de 422
               </span>
               {stepMeta && (
                 <>
@@ -675,7 +701,7 @@ export function TopicStudioModal({
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#261e3d] pt-2.5">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-mono-tabular font-bold text-[#f0abfc]">
-                ⏱️ Bloque {slotContext.dayName} ({slotContext.timeLabel}): {blockMM}:{blockSS}
+                ⏱️ Bloque {(['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date().getDay()] || slotContext.dayName)} ({slotContext.timeLabel}): {blockMM}:{blockSS}
               </span>
               <button
                 type="button"
@@ -683,14 +709,14 @@ export function TopicStudioModal({
                 className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#4c1d95] bg-[#211a36] px-2.5 py-1 font-bold text-[#f5d0fe] hover:border-[#e879f9]"
               >
                 {blockRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                <span>{blockRunning ? 'Pausar' : 'Iniciar 45m'}</span>
+                <span>{blockRunning ? 'Pausar' : `Iniciar ${targetBlockMins}m`}</span>
               </button>
-              {blockSecsLeft < 45 * 60 && (
+              {blockSecsLeft < targetBlockSecs && (
                 <button
                   type="button"
                   onClick={() => {
                     setBlockRunning(false);
-                    setBlockSecsLeft(45 * 60);
+                    setBlockSecsLeft(targetBlockSecs);
                   }}
                   className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#3b285c] bg-[#181326] px-2 py-1 text-[#c4b5fd] hover:text-white"
                   aria-label="Reiniciar temporizador del bloque"
@@ -724,7 +750,7 @@ export function TopicStudioModal({
         {slotContext && showPicker && (
           <div className="mt-3 rounded-xl border border-[#3b285c] bg-[#110e1b] p-3">
             <p className="mb-2 text-xs font-bold text-[#f0abfc]">
-              Elegir cualquier tema del Temario (1–350) para {slotContext.dayName} ·{' '}
+              Elegir cualquier tema del Temario (1–350) para {(['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date().getDay()] || slotContext.dayName)} ·{' '}
               {slotContext.timeLabel}
             </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -777,13 +803,27 @@ export function TopicStudioModal({
       </div>
 
       {/* 4 On-Page Study Modes Tabs */}
+      {liveAdaptation && (
+        <div className="mb-2.5 rounded-xl border border-amber-400/45 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
+          <div className="font-extrabold">{liveAdaptation.emoji} {liveAdaptation.title} · Bloque adaptado a {targetBlockMins} min</div>
+          <div className="mt-0.5 text-[11px] text-amber-100/85">
+            {liveAdaptation.scenario === 'all_nighter'
+              ? 'Sesión compacta sin distracciones: lee el patrón, haz tus repeticiones y completa los Niveles 1–5 en 25 min.'
+              : liveAdaptation.scenario === 'noise_visitors'
+              ? 'Hay bulla: entra directo al Bloque 2 · Niveles (1–4) con audífonos y deja la teoría para la noche.'
+              : liveAdaptation.scenario === 'power_outage'
+              ? 'Sin luz/señal: practica la Hoja en Blanco en tu cuaderno físico y valida aquí al volver la electricidad.'
+              : liveAdaptation.scenario === 'unwell'
+              ? 'Salud primero: cronómetro en pausa, lee suave 15 min sin presión para cuidar tu racha.'
+              : 'Bloque optimizado de 30 min para avanzar este tema completo sin atrasarte hoy.'}
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap gap-1.5 border-b border-[#2c263d] pb-2.5">
         {(
           [
-            { id: 'estudiar' as const, label: '1. Teoría', done: Boolean(prog.studied), locked: false },
-            { id: 'practicar' as const, label: '2. Práctica', done: Boolean(prog.practiced), locked: readOnly },
-            { id: 'minijuegos' as const, label: '3. Juegos', done: Boolean(prog.g1 || prog.g2), locked: readOnly },
-            { id: 'repasar' as const, label: '4. Repaso Errores', done: Boolean(prog.passedAt), locked: readOnly },
+            { id: 'estudiar' as const, label: '📖 1 · Teoría y Patrón', done: Boolean(prog.studied), locked: false },
+            { id: 'minijuegos' as const, label: '🎮 2 · Niveles (1 · 2 · 3 · 4 · 5)', done: Boolean(prog.passedAt), locked: readOnly },
           ] as const
         ).map((item) => {
           const active = tab === item.id;
@@ -810,39 +850,11 @@ export function TopicStudioModal({
       {/* TAB 1: ESTUDIAR */}
       {tab === 'estudiar' && (
         <div className="space-y-3 rounded-xl border border-[#2e2447] bg-[#14121e] p-4">
-          <TheoryCanvasViewer step={step} title={stepMeta ? `#${step} · ${stepMeta.title}` : `Tema #${step}`}>
-            <TopicTheoryCard step={step} stepMeta={stepMeta} mastered={isMastered} reps={prog.reps} readOnly={readOnly} onChangeReps={(nextReps) => !readOnly && onUpdateTopicProgress(step, { ...prog, reps: nextReps })} />
-          </TheoryCanvasViewer>
+          
+            <MasteryIntroGate step={step} topicTitle={stepMeta?.title ?? `Tema #${step}`}><TopicTheoryCard step={step} stepMeta={stepMeta} mastered={isMastered} reps={prog.reps} readOnly={readOnly} onChangeReps={(nextReps) => !readOnly && onUpdateTopicProgress(step, { ...prog, reps: nextReps })}  /></MasteryIntroGate>
+          
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-
-
-
-
-
-
-
-
-
-            <button
-              type="button"
-              onClick={() => { if (!prog.studied) handleMarkTheoryRead(); setTab('practicar'); }}
-              className="shrink-0 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#9333ea] to-[#c026d3] px-4 py-2 text-xs font-extrabold text-white transition hover:brightness-110"
-            >
-              Ir a Practicar →
-            </button>
-
-
-
-
-
-
-
-
-
-
-
-          </div>
+          
 
 
 
@@ -853,7 +865,7 @@ export function TopicStudioModal({
       {/* TAB 2: PRACTICAR */}
       {tab === 'practicar' && (
         <div className="rounded-xl border border-[#2e2447] bg-[#14121e] p-4">
-          {(weakList.length > 0 || speedBadge) && (<div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-950/30 px-3 py-2 text-[11px] font-bold text-amber-200">{weakList.length > 0 && <span>🎯 Reforzando ({weakList.length}): {weakList.slice(0, 3).map(w => w.question.q.replace(" = ?", "")).join(" · ")}</span>}{speedBadge && <span className="font-mono text-fuchsia-300">{speedBadge}</span>}</div>)}`n      {pracDone ? (
+          {(weakList.length > 0 || speedBadge) && (<div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-950/30 px-3 py-2 text-[11px] font-bold text-amber-200">{weakList.length > 0 && <span>🎯 Reforzando ({weakList.length}): {weakList.slice(0, 3).map(w => w.q.replace(" = ?", "")).join(" · ")}</span>}{speedBadge && <span className="font-mono text-fuchsia-300">{speedBadge}</span>}</div>)}`n      {pracDone ? (<> <SpeedAnimalReport attempts={pracAttempts} onNextStage={() => setTab('minijuegos')} nextLabel='🎮 Volver a Niveles (1 · 2 · 3 · 4) →' />
             <div className="text-center">
               <div className="text-3xl">🧭</div>
               <p className="mt-2 text-base font-extrabold text-[#f5d0fe] tabular-nums-ui">
@@ -874,18 +886,18 @@ export function TopicStudioModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTab('minijuegos')}
+                  onClick={() => setTab('estudiar')}
                   className="shrink-0 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#9333ea] to-[#c026d3] px-4 py-2 text-xs font-extrabold text-white"
                 >
                   Ir a Minijuegos →
                 </button>
               </div>
             </div>
-          ) : (
+          </> ) : (
             <div>
               <div className="flex items-center justify-between rounded-xl border border-[#2c263d] bg-[#191528] px-3.5 py-2 text-xs font-extrabold">
                 <span className="text-[#86efac]">✓ Correcto: {pracHits} / {pracQuestions.length}</span>
-                <span className="font-mono text-sm text-[#f0abfc]">⏱️ {pracIdx + 1}/{pracQuestions.length}</span>
+                <span className="font-mono text-sm text-[#f0abfc]">⏱️ {pracIdx + 1}/{pracQuestions.length} · ⚡ {liveSec}s</span>
                 <span className="text-[#fda4af]">✗ Error: {pracFails.length}</span>
               </div>
 
@@ -921,61 +933,99 @@ export function TopicStudioModal({
       {tab === 'minijuegos' && (
         <div className="rounded-xl border border-[#2e2447] bg-[#14121e] p-4">
           {gameMode === 'menu' && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2c2445] pb-2.5">
+                <span className="text-xs font-black uppercase tracking-wider text-[#e9d5ff]">🎮 Ruta de Dominio por Niveles (Cronometrada)</span>
+                <span className="text-[11px] font-semibold text-[#a19bb5]">Completa del Nivel 1 al 4 · Mide puntos, errores y velocidad animal</span>
+              </div>
 
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {/* NIVEL 1 */}
+                <button type="button" onClick={() => setGameMode('lvl1')} className="flex flex-col justify-between rounded-xl border border-sky-500/40 bg-gradient-to-br from-[#171d33] to-[#121524] p-4 text-left transition hover:border-sky-400 hover:shadow-lg">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-sky-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-sky-300">Nivel 1 · En Orden (20)</span>
+                      <span className="text-[11px] font-bold text-sky-200">{maxLvl >= 2 ? '✅ Superado' : '🔓 Abierto'}</span>
+                    </div>
+                    <h4 className="mt-2 text-sm font-black text-white">🎯 Nivel 1 · En Orden (1 al 20)</h4>
+                    <p className="mt-1 text-xs text-[#a19bb5]">Completa del 1 al 20 con ≥70% para desbloquear el Nivel 2.</p>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2 text-[11px] font-bold text-sky-200">
+                    <span>⭐ Puntos · ❌ Errores · ⚡ Velocidad</span>
+                    <span>Jugar →</span>
+                  </div>
+                </button>
 
+                {/* NIVEL 2 */}
+                <button type="button" disabled={maxLvl < 2} onClick={() => maxLvl >= 2 && setGameMode('lvl2')} className={`flex flex-col justify-between rounded-xl border p-4 text-left transition ${maxLvl >= 2 ? 'border-purple-500/40 bg-gradient-to-br from-[#211738] to-[#151124] hover:border-purple-400 hover:shadow-lg' : 'cursor-not-allowed border-white/10 bg-[#12101c] opacity-55'}`}>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-purple-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-purple-300">Nivel 2 · Arrastrar (20)</span>
+                      <span className="text-[11px] font-bold text-purple-200">{maxLvl >= 3 ? '✅ Superado' : maxLvl >= 2 ? '🔓 Abierto' : '🔒 Bloqueado'}</span>
+                    </div>
+                    <h4 className="mt-2 text-sm font-black text-white">⚡ Nivel 2 · Arrastra la Respuesta</h4>
+                    <p className="mt-1 text-xs text-[#a19bb5]">Arrastra cada ficha azul a su pregunta y supera ≥70% para abrir Nivel 3.</p>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2 text-[11px] font-bold text-purple-200">
+                    <span>⭐ Puntos · ❌ Errores · ⚡ Velocidad</span>
+                    <span>{maxLvl >= 2 ? 'Jugar →' : '🔒 Supera Nivel 1'}</span>
+                  </div>
+                </button>
 
+                {/* NIVEL 3 */}
+                <button type="button" disabled={maxLvl < 3} onClick={() => maxLvl >= 3 && setGameMode('lvl3')} className={`flex flex-col justify-between rounded-xl border p-4 text-left transition ${maxLvl >= 3 ? 'border-amber-500/40 bg-gradient-to-br from-[#291d18] to-[#171214] hover:border-amber-400 hover:shadow-lg' : 'cursor-not-allowed border-white/10 bg-[#12101c] opacity-55'}`}>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-amber-300">Nivel 3 · Desordenado (20)</span>
+                      <span className="text-[11px] font-bold text-amber-200">{maxLvl >= 4 ? '✅ Superado' : maxLvl >= 3 ? '🔓 Abierto' : '🔒 Bloqueado'}</span>
+                    </div>
+                    <h4 className="mt-2 text-sm font-black text-white">🔥 Nivel 3 · Desordenado</h4>
+                    <p className="mt-1 text-xs text-[#a19bb5]">20 preguntas mezcladas al azar. Supera ≥70% para abrir Nivel 4.</p>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2 text-[11px] font-bold text-amber-200">
+                    <span>⭐ Puntos · ❌ Errores · ⚡ Velocidad</span>
+                    <span>{maxLvl >= 3 ? 'Jugar →' : '🔒 Supera Nivel 2'}</span>
+                  </div>
+                </button>
 
+                {/* NIVEL 4 */}
+                <button type="button" disabled={maxLvl < 4} onClick={() => maxLvl >= 4 && setGameMode('lvl4')} className={`flex flex-col justify-between rounded-xl border p-4 text-left transition ${maxLvl >= 4 ? 'border-fuchsia-500/40 bg-gradient-to-br from-[#261636] to-[#141022] hover:border-fuchsia-400 hover:shadow-lg' : 'cursor-not-allowed border-white/10 bg-[#12101c] opacity-55'}`}>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-fuchsia-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-fuchsia-300">Nivel 4 · 15 Retos</span>
+                      <span className="text-[11px] font-bold text-fuchsia-200">{maxLvl >= 5 ? '✅ Superado' : maxLvl >= 4 ? '🔓 Abierto' : '🔒 Bloqueado'}</span>
+                    </div>
+                    <h4 className="mt-2 text-sm font-black text-white">🎯 Nivel 4 · Respuesta Múltiple</h4>
+                    <p className="mt-1 text-xs text-[#a19bb5]">15 preguntas rápidas con marcador en vivo. Supera ≥70% para abrir el Portal.</p>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2 text-[11px] font-bold text-fuchsia-200">
+                    <span>⭐ Puntos · ❌ Errores · ⚡ Velocidad</span>
+                    <span>{maxLvl >= 4 ? 'Jugar →' : '🔒 Supera Nivel 3'}</span>
+                  </div>
+                </button>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => startMinigame('g1')}
-                className="rounded-xl border border-[#a855f7] bg-[#7c3aed]/20 p-4 text-left transition hover:border-[#f0abfc] hover:bg-[#a855f7]/35"
-              >
-                <div className="text-xs font-bold text-[#c4b5fd]">
-                  40 segundos · 6 aciertos {prog.g1 ? '✔' : ''}
-                </div>
-                <div className="mt-1 font-extrabold text-[#f5d0fe]">
-                  ⚡ Minijuego 1 · Elección Rápida
-                </div>
-                <p className="mt-1 text-xs text-[#a19bb5]">
-                  Responde contrarreloj con 4 opciones. Cada error resta 3 segundos.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => startMinigame('g2')}
-                className="rounded-xl border border-[#a855f7] bg-[#7c3aed]/20 p-4 text-left transition hover:border-[#f0abfc] hover:bg-[#a855f7]/35"
-              >
-                <div className="text-xs font-bold text-[#c4b5fd]">
-                  45 segundos · Meta 5 {prog.g2 ? '✔' : ''}
-                </div>
-                <div className="mt-1 font-extrabold text-[#f5d0fe]">
-                  🔥 Minijuego 2 · Reto Veloz
-                </div>
-                <p className="mt-1 text-xs text-[#a19bb5]">
-                  Escribe el resultado exacto (cálculo) o logra 5 seguidas sin fallar (teoría).
-                </p>
-              </button>
-            </div>
+                {/* NIVEL 5 */}
+                <button type="button" disabled={maxLvl < 5} onClick={() => maxLvl >= 5 && setGameMode('lvl5')} className={`sm:col-span-2 flex flex-col justify-between rounded-xl border p-4 text-left transition ${maxLvl >= 5 ? 'border-emerald-400/50 bg-gradient-to-r from-[#142923] via-[#171c2b] to-[#1e122e] hover:border-emerald-300 hover:shadow-lg' : 'cursor-not-allowed border-white/10 bg-[#12101c] opacity-55'}`}>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-300">Nivel 5 · Jefe Final (20 Ojos)</span>
+                      <span className="text-[11px] font-bold text-emerald-200">{prog.passedAt ? '🐉 Portal Abierto' : maxLvl >= 5 ? '🔓 Listo para el Jefe' : '🔒 Bloqueado'}</span>
+                    </div>
+                    <h4 className="mt-2 text-sm font-black text-white">🐉 Nivel 5 · El Portal del End (Arena Mezclada UNI)</h4>
+                    <p className="mt-1 text-xs text-[#a19bb5]">Enciende al menos 18/20 Ojos de Ender contrarreloj para abrir el Portal del End y vencer al Dragón.</p>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2 text-[11px] font-bold text-emerald-200">
+                    <span>👁️ Ojos de Ender ≥ 18/20 · ⚡ Velocidad Animal</span>
+                    <span>{maxLvl >= 5 ? 'Entrar al Portal →' : '🔒 Supera Nivel 4'}</span>
+                  </div>
+                </button>
+              </div>            </div>
           )}
-
+          {gameMode === 'lvl5' && <Level5DiplomaGame step={step} topicTitle={stepMeta?.title ?? 'Tema #' + step} onBackToLevels={() => setGameMode('menu')} onPassDiploma={() => !readOnly && onUpdateTopicProgress(step, { ...prog, passedAt: Date.now() })} />}
+          {gameMode === 'lvl4' && <Level4MultipleGame step={step} topicTitle={stepMeta?.title ?? 'Tema #' + step} onBackToLevels={() => setGameMode('menu')} onUnlockNext={() => unlockLevel(5)} onNextLevel={() => { unlockLevel(5); setGameMode('lvl5'); }} />}
+          {gameMode === 'lvl3' && <Level3ShuffledGame step={step} topicTitle={stepMeta?.title ?? 'Tema #' + step} onBackToLevels={() => setGameMode('menu')} onUnlockNext={() => unlockLevel(4)} onNextLevel={() => { unlockLevel(4); setGameMode('lvl4'); }} />}
+          {gameMode === 'lvl2' && <Level2DragGame step={step} topicTitle={stepMeta?.title ?? 'Tema #' + step} onBackToLevels={() => setGameMode('menu')} onUnlockNext={() => unlockLevel(3)} onNextLevel={() => { unlockLevel(3); setGameMode('lvl3'); }} />}
+          {gameMode === 'lvl1' && <Level1OrderGame step={step} topicTitle={stepMeta?.title ?? 'Tema #' + step} onBackToLevels={() => setGameMode('menu')} onUnlockNext={() => unlockLevel(2)} onNextLevel={() => { unlockLevel(2); setGameMode('lvl2'); }} />}
           {(gameMode === 'g1' || gameMode === 'g2') && gameStatus === 'playing' && gameQ && (
             <div className="text-center">
               <div className="flex items-center justify-between rounded-xl border border-[#2c263d] bg-[#191528] px-3.5 py-2 text-xs font-extrabold">
@@ -1009,6 +1059,7 @@ export function TopicStudioModal({
             </div>
           )}
 
+          {(gameMode === 'g1' || gameMode === 'g2') && (gameStatus === 'won' || gameStatus === 'lost') && <SpeedAnimalReport attempts={gameAttempts} onNextStage={() => setGameMode('menu')} nextLabel='🎮 Volver a Niveles (1 · 2 · 3 · 4) →' />}
           {(gameMode === 'g1' || gameMode === 'g2') && gameStatus === 'won' && (
             <div className="text-center">
               <div className="text-3xl">🏆</div>
@@ -1025,7 +1076,7 @@ export function TopicStudioModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTab('repasar')}
+                  onClick={() => setGameMode('lvl5')}
                   className="shrink-0 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#9333ea] to-[#c026d3] px-4 py-2 text-xs font-extrabold text-white"
                 >
                   Ir al Test del Tema →
@@ -1119,7 +1170,7 @@ export function TopicStudioModal({
                     6 preguntas · Apruebas con 75%+
                   </div>
                   <div className="mt-1 font-extrabold text-white">
-                    🏆 Test del Tema y Repaso Espaciado
+                    🏆 Test del Tema · Dominio al 100% (Mastery Loop)
                   </div>
                   <p className="mt-1 text-xs text-[#d8b4fe]">
                     Al aprobar se marca el Paso #{step} en tu Temario y programa el siguiente repaso.
@@ -1280,6 +1331,47 @@ export function TopicStudioModal({
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

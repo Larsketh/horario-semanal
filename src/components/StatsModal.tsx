@@ -1,4 +1,6 @@
-﻿import { CourseDiagnostics } from './CourseDiagnostics';
+﻿import { loadDelayLogs } from '../utils/delayTracker';
+import { getAdaptiveReportState, dismissUnknownGap } from '../utils/adaptiveEngine';
+import { CourseDiagnostics } from './CourseDiagnostics';
 import { useState } from 'react';
 import { TEMARIO_DATA } from '../utils/scheduleData';
 import { getTemarioStepByNumber } from '../utils/temarioSchedule';
@@ -25,6 +27,8 @@ export function StatsModal({
   onDownloadHtml,
 }: StatsModalProps) {
   const [backupText, setBackupText] = useState('');
+  const [, setRefreshTick] = useState(0);
+  const adaptive = getAdaptiveReportState(temarioDone);
   const [importStatus, setImportStatus] = useState<{ ok: boolean; msg: string } | null>(null);
 
   // Filtrar todos los exámenes reales rendidos en los temas
@@ -48,6 +52,46 @@ export function StatsModal({
   return (
     <div className="space-y-4">
       <CourseDiagnostics topicStudyState={topicStudyState} />
+      {/* Registro de puntualidad y retrasos */}
+      {(() => {
+        const delays = loadDelayLogs();
+        const totalLostMins = delays.reduce((acc, d) => acc + (d.lateMins || 0), 0);
+        return (
+          <div className="rounded-xl border border-amber-500/35 bg-amber-950/20 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-sm font-extrabold text-amber-200">
+                ⏰ Registro de Puntualidad y Retrasos ({delays.length})
+              </div>
+              <div className="rounded-lg border border-amber-500/30 bg-black/30 px-2.5 py-1 text-xs font-bold text-amber-300">
+                Tiempo perdido acumulado: {totalLostMins} min
+              </div>
+            </div>
+            {delays.length === 0 ? (
+              <p className="mt-2 text-xs text-emerald-300/90">
+                ✅ Sin retrasos registrados. ¡Excelente puntualidad!
+              </p>
+            ) : (
+              <div className="mt-2.5 max-h-48 space-y-2 overflow-y-auto pr-1">
+                {delays.map((d) => (
+                  <div
+                    key={d.id}
+                    className="rounded-lg border border-amber-500/25 bg-[#14121e] px-3 py-2 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="font-bold text-white">{d.topicTitle}</span>
+                      <span className="font-mono font-bold text-rose-300">
+                        +{d.lateMins} min tarde · {d.dateYmd} ({d.timeText})
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[#fcd34d]">Motivo: {d.reason}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       {/* 1. Tarjetas principales con notas reales */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         <div className="rounded-xl border border-[#2e2447] bg-[#14121e] p-3.5 text-center">
@@ -63,7 +107,7 @@ export function StatsModal({
           <div className="mt-1 text-2xl font-black text-[#86efac]">
             {avgScore20} <span className="text-sm font-bold text-[#a19bb5]">/ 20</span>
           </div>
-          <div className="mt-0.5 text-xs text-[#c4b5fd]">Nota mínima aprobatoria: 15</div>
+          <div className="mt-0.5 text-xs text-[#c4b5fd]">Nota mínima aprobatoria: 18 – 20</div>
         </div>
 
         <div className="rounded-xl border border-[#2e2447] bg-[#14121e] p-3.5 text-center">
@@ -206,4 +250,7 @@ export function StatsModal({
     </div>
   );
 }
+
+
+
 

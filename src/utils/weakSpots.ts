@@ -1,92 +1,93 @@
-﻿import type { TopicQuestion } from './types';
+﻿import { lsGet, lsSet } from './storage';
+import type { TopicQuestion } from './types';
 
 export interface WeakSpotEntry {
-  key: string;
   step: number;
-  question: TopicQuestion;
+  q: string;
+  opts: string[];
+  ans: string;
+  hint: string;
+  inputType: 'number' | 'choice';
   weight: number;
-  lastMs: number;
-  updatedAt: number;
+  lastSecs: number;
 }
 
-const STORAGE_KEY = 'horario_weak_spots_v1';
-export const AUTO_SPEED_MS = 3200; // 3.2s umbral de automaticidad
+const KEY = 'weak_spots_v1';
 
-function loadMap(): Record<string, WeakSpotEntry> {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, WeakSpotEntry>) : {};
-  } catch {
-    return {};
+export function loadWeakSpots(): WeakSpotEntry[] {
+  const data = lsGet<WeakSpotEntry[]>(KEY, []);
+  return Array.isArray(data) ? data : [];
+}
+
+function saveWeakSpots(list: WeakSpotEntry[]): void {
+  lsSet(KEY, list.slice(0, 80));
+}
+
+export function getWeakSpotsForStep(step: number): WeakSpotEntry[] {
+  return loadWeakSpots()
+    .filter((w) => w && w.step === step && w.weight > 0)
+    .sort((a, b) => b.weight - a.weight);
+}
+
+export function injectWeakSpots(step: number, baseQuestions: TopicQuestion[]): TopicQuestion[] {
+  const weak = getWeakSpotsForStep(step).slice(0, 2);
+  if (weak.length === 0) return baseQuestions;
+
+  const injected: TopicQuestion[] = weak.map((w) => ({
+    q: w.q,
+    opts: w.opts,
+    ans: w.ans,
+    hint: w.hint,
+    inputType: w.inputType,
+  }));
+
+  const targetLen = baseQuestions.length || 6;
+  const filteredBase = baseQuestions.filter((bq) => !injected.some((iq) => iq.q === bq.q));
+  const merged = [...injected, ...filteredBase].slice(0, targetLen);
+
+  for (let i = merged.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [merged[i], merged[j]] = [merged[j], merged[i]];
   }
-}
-
-function saveMap(map: Record<string, WeakSpotEntry>) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-  } catch {}
+  return merged;
 }
 
 export function recordPracticeAttempt(
   step: number,
-  q: TopicQuestion,
-  isCorrect: boolean,
+  qObj: TopicQuestion | undefined,
+  isRight: boolean,
   elapsedMs: number,
 ): 'fast' | 'slow' | 'wrong' {
-  const map = loadMap();
-  const key = `${step}::${q.q}`;
-  const prev = map[key];
+  if (!qObj) return isRight ? 'fast' : 'wrong';
+  const secs = Math.round(elapsedMs / 100) / 10;
+  const isSlow = isRight && elapsedMs > 3200;
+  const list = loadWeakSpots();
+  const idx = list.findIndex((x) => x.step === step && x.q === qObj.q);
 
-  if (!isCorrect) {
-    map[key] = {
-      key,
-      step,
-      question: q,
-      weight: Math.min(8, (prev?.weight ?? 1) + 3),
-      lastMs: elapsedMs,
-      updatedAt: Date.now(),
-    };
-    saveMap(map);
-    return 'wrong';
+  if (!isRight || isSlow) {
+    const addW = !isRight ? 4 : 2;
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], weight: Math.min(8, list[idx].weight + addW), lastSecs: secs };
+    } else {
+      list.unshift({
+        step,
+        q: qObj.q,
+        opts: qObj.opts,
+        ans: qObj.ans,
+        hint: qObj.hint,
+        inputType: qObj.inputType,
+        weight: addW,
+        lastSecs: secs,
+      });
+    }
+    saveWeakSpots(list);
+    return !isRight ? 'wrong' : 'slow';
   }
 
-  if (elapsedMs > AUTO_SPEED_MS) {
-    map[key] = {
-      key,
-      step,
-      question: q,
-      weight: Math.min(6, (prev?.weight ?? 0) + 2),
-      lastMs: elapsedMs,
-      updatedAt: Date.now(),
-    };
-    saveMap(map);
-    return 'slow';
-  }
-
-  if (prev) {
-    const nextW = prev.weight - 1;
-    if (nextW <= 0) delete map[key];
-    else map[key] = { ...prev, weight: nextW, lastMs: elapsedMs, updatedAt: Date.now() };
-    saveMap(map);
+  if (idx >= 0) {
+    list[idx].weight -= 1;
+    list[idx].lastSecs = secs;
+    saveWeakSpots(list.filter((x) => x.weight > 0));
   }
   return 'fast';
-}
-
-export function getWeakSpotsForStep(step: number): WeakSpotEntry[] {
-  const map = loadMap();
-  return Object.values(map)
-    .filter((e) => e.step === step && e.weight > 0)
-    .sort((a, b) => b.weight - a.weight || b.updatedAt - a.updatedAt);
-}
-
-export function injectWeakSpots(step: number, baseQuestions: TopicQuestion[]): TopicQuestion[] {
-  const weak = getWeakSpotsForStep(step);
-  if (weak.length === 0 || baseQuestions.length < 3) return baseQuestions;
-  const out = [...baseQuestions];
-  const top = weak.slice(0, 2);
-  top.forEach((w, idx) => {
-    const targetPos = Math.min(out.length - 1, idx === 0 ? 1 : 4);
-    out[targetPos] = { ...w.question };
-  });
-  return out;
 }

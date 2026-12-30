@@ -57,7 +57,7 @@ export async function pullUserProgressFromCloud(
       const data = snap.data()?.progress as Record<string, unknown> | undefined;
       if (data && typeof data === 'object') {
         for (const k of keys) {
-          if (data[k] !== undefined) {
+          if (data[k] !== undefined && data[k] !== null) {
             window.localStorage.setItem(k, JSON.stringify(data[k]));
           }
         }
@@ -151,4 +151,7 @@ export async function loadUserPhoneProfile(uid: string): Promise<string> {
     return window.localStorage.getItem('linked_phone_v1') || '';
   }
 }
+
+
+
 

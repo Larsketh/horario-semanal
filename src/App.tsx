@@ -1,4 +1,7 @@
-﻿import { formatStudyDuration, loadStudyStreak, type StudyStreakState } from './utils/studyStreak';
+﻿import { DayAdapterModal } from './components/DayAdapterModal';
+import { getTodayAdaptation, confirmArrivalOrWake, registerDailyWakeNow, getTodayWakeRecord, fmtMin, type ActiveDayAdaptation } from './utils/dayAdapter';
+import { getLiveCoachAdvice } from './utils/focusCoach';
+import { formatStudyDuration, loadStudyStreak, type StudyStreakState } from './utils/studyStreak';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { Cloud, Lock, LogIn, LogOut } from 'lucide-react';
 import { AuthModal } from './components/AuthModal';
@@ -82,7 +85,7 @@ type ActiveModal =
   | { kind: 'stats' };
 
 export default function App() {
-  const [unlocked, setUnlocked] = useState<boolean>(() => sessionStorage.getItem('horario_unlocked_v1') === '1');
+  const [unlocked, setUnlocked] = useState<boolean>(() => window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || sessionStorage.getItem('horario_unlocked_v1') === '1');
   const [now, setNow] = useState<Date>(() => new Date());
   const [studyProgress, setStudyProgress] = useState<StudyProgressState>(() =>
     loadStudyProgress(),
@@ -167,7 +170,7 @@ export default function App() {
       window.removeEventListener('offline', goOffline);
     };
   }, [cloudUser]);
-  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false); const [showDayAdapter, setShowDayAdapter] = useState(false); const [dayAdaptation, setDayAdaptation] = useState<ActiveDayAdaptation | null>(() => getTodayAdaptation()); const [todayWake, setTodayWake] = useState(() => getTodayWakeRecord()); const [showCoachDetails, setShowCoachDetails] = useState(false);
   const [selectedWeekIdx, setSelectedWeekIdx] = useState<number>(() => { const s = Number(localStorage.getItem('horario_last_week_v1')); return Number.isFinite(s) && s >= 0 ? s : getWeekIndexForDate(new Date()); });
   const currentWeekIdx = getWeekIndexForDate(now);
   const prevAutoWeekRef = useRef(currentWeekIdx);
@@ -471,7 +474,7 @@ export default function App() {
       case 'plan':
         return '🗓️ Plan de 9 meses · UNI';
       case 'stats':
-        return '📊 Estadísticas';
+        return '📊 Informe y Motor Automático';
       default:
         return '';
     }
@@ -495,7 +498,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setModal({ kind: 'temario' })}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#7c3aed] to-[#9333ea] text-white shadow-md shadow-purple-950/50 hover:shadow-purple-700/40 hover:brightness-110"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#7c3aed] to-[#9333ea] text-white shadow-md shadow-purple-950/50 hover:shadow-purple-700/40 hover:brightness-110"
             >
               <BookOpen className="h-3.5 w-3.5" />
               <span>Temario ({temarioSummary.done}/{temarioSummary.total})</span>
@@ -504,7 +507,7 @@ export default function App() {
             <button
               type="button"
               style={{ display: 'none' }} onClick={() => setModal({ kind: 'plan' })}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f5d0fe] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f5d0fe] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
             >
               <Calendar className="h-3.5 w-3.5" />
               <span>Plan</span>
@@ -513,17 +516,17 @@ export default function App() {
             <button
               type="button"
               onClick={() => setModal({ kind: 'stats' })}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f5d0fe] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f5d0fe] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
             >
               <BarChart3 className="h-3.5 w-3.5" />
-              <span>Notas</span>
+              <span>Informe</span>
             </button>
 
             {totalDueCount > 0 && (
               <button
                 type="button"
                 onClick={() => setModal({ kind: 'repaso' })}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#c026d3] to-[#e11d48] text-white shadow-md shadow-fuchsia-950/50 hover:brightness-110"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#c026d3] to-[#e11d48] text-white shadow-md shadow-fuchsia-950/50 hover:brightness-110"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Repasar ({totalDueCount})</span>
@@ -531,7 +534,7 @@ export default function App() {
             )}
 
             {cloudUser ? (
-              <div onClick={() => setShowAuthModal(true)} title="Haz clic para asociar o editar tu número de celular" className="cursor-pointer inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-emerald-500/40 bg-emerald-950/40 text-emerald-200 shadow-sm hover:border-emerald-400 hover:bg-emerald-900/50">
+              <div onClick={() => setShowAuthModal(true)} title="Haz clic para asociar o editar tu número de celular" className="cursor-pointer inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-emerald-500/40 bg-emerald-950/40 text-emerald-200 shadow-sm hover:border-emerald-400 hover:bg-emerald-900/50">
                 <Cloud className="h-3.5 w-3.5 text-emerald-400" />
                 <span className="max-w-[105px] truncate">
                   {cloudUser.email || cloudUser.phoneNumber || 'Cuenta activa'}
@@ -554,7 +557,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setShowAuthModal(true)}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#9333ea] to-[#c026d3] font-extrabold text-white shadow-md hover:brightness-110"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 bg-gradient-to-r from-[#9333ea] to-[#c026d3] font-extrabold text-white shadow-md hover:brightness-110"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 <span>Iniciar sesión</span>
@@ -567,32 +570,66 @@ export default function App() {
                 resetAllProgress();
                 window.location.reload();
               }}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-rose-500/40 bg-rose-950/35 text-rose-200 shadow-sm hover:border-rose-400 hover:bg-rose-900/50 hover:text-white"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-rose-500/40 bg-rose-950/35 text-rose-200 shadow-sm hover:border-rose-400 hover:bg-rose-900/50 hover:text-white"
               title="Reiniciar todos los porcentajes y progreso a 0%"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reiniciar 0%</span>
             </button>
-            <button type="button" onClick={() => { void logoutCloud(); sessionStorage.removeItem('horario_unlocked_v1'); localStorage.removeItem('horario_trusted_device_v1'); setUnlocked(false); }} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f0abfc] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white" title="Bloquear pantalla"><Lock className="h-3.5 w-3.5" /><span>Bloquear</span></button>
-            <button
-              type="button"
-              onClick={handleDownloadHtml}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#c4b5fd] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white"
-              title="Descargar copia en HTML"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Guardar</span>
-            </button>
-
-                                    {!isStandalone && (
+            <button type="button" onClick={() => { void logoutCloud(); sessionStorage.removeItem('horario_unlocked_v1'); localStorage.removeItem('horario_trusted_device_v1'); setUnlocked(false); }} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-[#3b285c] bg-[#1e1830]/90 text-[#f0abfc] shadow-sm hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white" title="Bloquear pantalla"><Lock className="h-3.5 w-3.5" /><span>Bloquear</span></button>
+            {dayAdaptation?.waitingReturn && dayAdaptation.scenario === 'outing' && (
               <button
                 type="button"
-                onClick={() => void handleInstallApp()}
-                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 shrink-0 whitespace-nowrap rounded-xl border border-fuchsia-400/50 bg-gradient-to-r from-[#9333ea] to-[#c026d3] px-2.5 py-1.5 text-[11px] font-extrabold text-white shadow-md hover:brightness-110"
+                onClick={() => {
+                  const updated = confirmArrivalOrWake(false);
+                  if (updated) { setDayAdaptation(updated); setShowDayAdapter(true); }
+                }}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-sky-400/60 bg-sky-950/60 px-3 text-xs font-extrabold text-sky-200 shadow-sm transition hover:bg-sky-900/70"
               >
-                <span title="Instalar como App en PC o Celular" className="whitespace-nowrap">📲 App</span>
+                <span>🏠 Ya volví</span>
               </button>
             )}
+            {(
+            <button
+              type="button"
+              disabled={Boolean(todayWake) || (!todayWake && !dayAdaptation?.waitingReturn && ((streak as any)?.todaySeconds ?? 0) > 0)}
+              onClick={() => {
+                const res = registerDailyWakeNow(((streak as any)?.todaySeconds ?? 0) > 0);
+                setTodayWake(getTodayWakeRecord());
+                if (res.adaptation) setDayAdaptation(res.adaptation);
+                if (res.diagnosis) setShowDayAdapter(true);
+                if (res.adaptation && (now.getHours() * 60 + now.getMinutes() > 8 * 60 + 30)) setShowDayAdapter(true);
+              }}
+              title={todayWake ? `Despertar registrado: ${fmtMin(todayWake.wakeMin)}` : ((streak as any)?.todaySeconds ?? 0) > 0 && !dayAdaptation?.waitingReturn ? 'Omitido hoy porque ya iniciaste estudio sin marcarlo' : 'Registrar hora real de despertar'}
+              className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-extrabold shadow-sm transition ${
+                todayWake
+                  ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300 cursor-default'
+                  : ((streak as any)?.todaySeconds ?? 0) > 0 && !dayAdaptation?.waitingReturn
+                  ? 'border-white/10 bg-[#181526] text-[#7a7391] cursor-not-allowed'
+                  : 'border-emerald-400/60 bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:brightness-110'
+              }`}
+            >
+              <span>
+                {todayWake
+                  ? `✅ Desperté ${fmtMin(todayWake.wakeMin)}`
+                  : ((streak as any)?.todaySeconds ?? 0) > 0 && !dayAdaptation?.waitingReturn
+                  ? '🕒 Omitido hoy'
+                  : '🌅 Ya desperté'}
+              </span>
+            </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowDayAdapter(true)}
+              className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border shadow-sm ${
+                dayAdaptation
+                  ? 'border-amber-400 bg-amber-950/50 text-amber-200'
+                  : 'border-[#3b285c] bg-[#1e1830]/90 text-[#f5d0fe] hover:border-[#e879f9] hover:bg-[#281f42] hover:text-white'
+              }`}
+              title="Adaptar el horario del día por imprevistos"
+            >
+              <span>{dayAdaptation ? (dayAdaptation.emoji + " Día adaptado") : "🔄 Adaptar día"}</span>
+            </button>
                         <button
               type="button"
               onClick={cycleVisualTheme}
@@ -708,13 +745,67 @@ export default function App() {
       </div>
 
       {/* Main 7-Day Interactive Schedule Table */}
-      {selectedWeekIdx > maxUnlockedWeekIdx && (<div className="mb-3 rounded-xl border border-amber-500/40 bg-amber-950/35 px-4 py-2.5 text-center text-xs font-bold text-amber-200">🔒 Semana futura en Modo Solo Lectura: puedes revisar el horario y leer la teoría, pero Práctica, Juegos y Examen están bloqueados hasta aprobar la Semana {maxUnlockedWeekIdx + 1} con 20/20.</div>)}<ScheduleGrid
+      {(() => {
+        const weekSteps = Array.from(new Set(Object.values(resolvedSlots).map((s) => s.primaryStep?.step).filter((n): n is number => typeof n === 'number')));
+        const weekDoneCount = weekSteps.filter((st) => Boolean(temarioMap[`step_${st}`])).length;
+        const firstPending = weekSteps.find((st) => !temarioMap[`step_${st}`]) ?? activeStage.nextStep ?? 1;
+        const advice = getLiveCoachAdvice(now, typeof firstPending === "number" ? firstPending : firstPending.step, weekDoneCount, Math.max(1, weekSteps.length));
+        const isAdaptedMode = Boolean(dayAdaptation);
+          const isRecoverySleep = dayAdaptation?.scenario === 'all_nighter' || dayAdaptation?.scenario === 'unwell';
+          return (
+            <div
+              className={`mb-3 rounded-2xl border px-4 py-3 text-xs shadow-md transition-all ${
+                isAdaptedMode
+                  ? 'border-amber-400/45 bg-gradient-to-r from-[#231912] via-[#1c1618] to-[#171422]'
+                  : 'border-[#3b285c] bg-gradient-to-r from-[#1a142b] to-[#141220]'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide ${
+                        isAdaptedMode
+                          ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                          : 'border-fuchsia-500/40 bg-fuchsia-950/50 text-[#f0abfc]'
+                      }`}
+                    >
+                      {advice.badge}
+                    </span>
+                    {isAdaptedMode && (
+                      <span className="text-[10.5px] font-semibold uppercase tracking-wider text-amber-300/75">
+                        · Modo adaptativo en vivo
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[12.5px] font-semibold leading-snug text-[#f4f3f8]">
+                    {advice.headline}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  {!isRecoverySleep && advice.actionStep && (
+                    <button
+                      type="button"
+                      onClick={() => setModal({ kind: 'topic', step: advice.actionStep! })}
+                      className="rounded-xl bg-gradient-to-r from-[#9333ea] to-[#c026d3] px-3.5 py-1.5 text-[11.5px] font-extrabold text-white shadow-sm transition hover:brightness-110"
+                    >
+                      {advice.actionLabel}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+      <ScheduleGrid
         activeJsDay={activeSlot.jsDay}
         activeColIndex={activeSlot.colIndex}
         activeRowStart={activeSlot.activeRowStart}
-        isCurrentWeek={selectedWeekIdx === currentWeekIdx}
+        isCurrentWeek={selectedWeekIdx === currentWeekIdx || selectedWeekIdx === 0}
         dayDates={weekSummary.dayDates}
         resolvedSlots={resolvedSlots}
+        dayAdaptation={dayAdaptation}
         onSelectStudyBlock={handleSelectStudyBlock}
       />
 
@@ -876,6 +967,12 @@ export default function App() {
           />
         )}
       </ModalShell>
+      <DayAdapterModal
+        open={showDayAdapter}
+        current={dayAdaptation}
+        onClose={() => setShowDayAdapter(false)}
+        onChanged={(next) => setDayAdaptation(next)}
+      />
       {showAuthModal && (
         <AuthModal
           onClose={() => setShowAuthModal(false)}
@@ -887,6 +984,46 @@ export default function App() {
       )}    </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

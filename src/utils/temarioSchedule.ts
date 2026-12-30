@@ -11,9 +11,9 @@ import type {
 
 export const SCHEDULE_START_YEAR = 2026;
 export const SCHEDULE_START_MONTH_INDEX = 11; // Diciembre
-export const SCHEDULE_START_DAY = 14; // Lunes 14 de diciembre de 2026
-export const TOPICS_PER_WEEK = 2;
-export const TOTAL_SCHEDULE_WEEKS = 211;
+export const SCHEDULE_START_DAY = 28; // Lunes 28 de diciembre de 2026 (Inicio Plan 1 Año UNI)
+export const TOPICS_PER_WEEK = 8;
+export const TOTAL_SCHEDULE_WEEKS = 53;
 
 const MONTHS_SHORT_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -38,6 +38,7 @@ export const WEEKDAY_STUDY_SLOTS: ReadonlyArray<{
   { colIdx: 1, dayName: 'Martes', startMin: 990, timeLabel: '4:30 – 5:15 PM', track: 'practice' },
   { colIdx: 2, dayName: 'Miércoles', startMin: 990, timeLabel: '4:30 – 5:15 PM', track: 'practice' },
   { colIdx: 3, dayName: 'Jueves', startMin: 990, timeLabel: '4:30 – 5:15 PM', track: 'practice' },
+  { colIdx: 4, dayName: 'Viernes', startMin: 990, timeLabel: '4:30 – 5:15 PM', track: 'practice' },
 ];
 
 export function makeSlotKey(colIdx: number, startMin: number): string {
@@ -245,7 +246,7 @@ export function resolveWeeklyTemarioSlots(
         else if (prevStep && prevStep.step !== assigned.step) pair.push(prevStep);
       }
       result[slotKey] = {
-        slotKey,
+        slotKey, pinKey: slotKey,
         colIdx: slot.colIdx,
         startMin: slot.startMin,
         timeLabel: slot.timeLabel,
@@ -260,7 +261,7 @@ export function resolveWeeklyTemarioSlots(
     }
 
     result[slotKey] = {
-      slotKey,
+      slotKey, pinKey: slotKey,
       colIdx: slot.colIdx,
       startMin: slot.startMin,
       timeLabel: slot.timeLabel,
@@ -291,6 +292,10 @@ export function getNextPendingStepAfter(currentStepNum: number, _track: 'stem' |
   for (const s of FLAT_STEPS) if (s.step !== currentStepNum && !temarioMap[`step_${s.step}`]) return s;
   return null;
 }
+
+
+
+
 
 
 

@@ -160,7 +160,7 @@ export type LinkedInteractive =
   | { kind: 'course'; courseType: CourseType; label: string }
   | { kind: 'lesson'; lessonKey: string; label: string };
 
-export interface ResolvedScheduleSlot {
+export interface ResolvedScheduleSlot { timeLabel?: string; isPinned?: boolean;
   slotKey: string;
   pinKey: string;
   colIdx: number;
@@ -225,6 +225,10 @@ export interface TopicStepProgress {
 }
 
 export type TopicStudyState = Record<string, TopicStepProgress>;
+
+
+
+
 
 
 

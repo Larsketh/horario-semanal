@@ -1,4 +1,5 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { LogOut, ShieldCheck, X } from 'lucide-react';
 import { auth, loginWithGoogle, logoutCloud } from '../utils/firebaseCloud';
 import { STORAGE_KEYS } from '../utils/storage';
@@ -12,6 +13,14 @@ export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const user = auth.currentUser;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const handleGoogle = async () => {
     setError(null);
@@ -27,9 +36,17 @@ export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl border border-[#3b285c] bg-[#161324] p-5 text-white shadow-2xl">
+  return createPortal(
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-[999] flex h-[100dvh] w-screen items-center justify-center bg-black/80 p-4"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-2xl border border-[#3b285c] bg-[#161324] p-5 text-white shadow-2xl"
+      >
         <div className="flex items-center justify-between border-b border-[#2c263d] pb-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-[#e879f9]" />
@@ -93,6 +110,7 @@ export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

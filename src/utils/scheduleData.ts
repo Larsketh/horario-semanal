@@ -1,4 +1,9 @@
-﻿import type {
+﻿/**
+ * [GUÍA] DATOS DEL HORARIO SEMANAL (Lunes a Domingo)
+ * - Contiene las 17 franjas horarias, horas exactas, emojis y tareas de limpieza.
+ * - PRECAUCIÓN: No borrar celdas; cada fila debe tener exactamente 7 elementos (Lun a Dom).
+ */
+import type {
   BasicLesson,
   PlanMonth,
   RutaStepConfig,
@@ -48,6 +53,20 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     ],
   },
   {
+    startMin: 480,
+    endMin: 540,
+    label: '8:00 – 9:00 AM',
+    cells: [
+      cell('clean', '🧼', 'Limpieza', 'Ollas cena, baño 2do, clorox, ventanas'),
+      cell('clean', '🧽', 'Limpieza', 'Ollas alm., baño 1ro, cocina, fachada'),
+      cell('clean', '🍳', 'Limpieza', 'Estufa, comedor, patio cocina, refri'),
+      cell('clean', '🪣', 'Limpieza', 'Ollas cena, baño 2do, clorox, 3er piso'),
+      cell('clean', '🍽️', 'Limpieza', 'Ollas alm., baño 1ro, cocina, mesas'),
+      cell('free', '🛋️', 'Mañana Suave', 'Preparar Test Semanal'),
+      cell('free', '☀️', 'Mañana Libre', 'Descanso previo a lavado'),
+    ],
+  },
+  {
     startMin: 540, endMin: 585, label: '9:00 – 9:45 AM',
     cells: [
       cell('study', '🔢', 'Tabla 2', 'Aritmética · Tablas del 2, 5 y 10'),
@@ -56,7 +75,7 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
       cell('study', '⚖️', 'Despejar X', 'Álgebra · Número oculto'),
       cell('study', '🎯', 'Repaso de la Semana', 'Aritmética + Álgebra'),
       cell('study', '🏆', 'Test Semanal', '8:30–9:30 (Nota /20)'),
-      cell('clean', '🧺', 'Lavar Sábanas', '8:45–10:30 (Sol temprano)'),
+      cell('clean', '🧺', 'Lavar Sábanas', '8:45–10:30 (Lavaseca)'),
     ],
   },
   {
@@ -76,7 +95,7 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
       cell('study', '📚', 'Idea Principal', 'Lenguaje y Comunicación'),
       cell('study', '💻', 'Algoritmos + Inglés', 'Razonamiento Matemático'),
       cell('study', '📊', 'Ver Progreso', '9:30–10:15 (Corregir)'),
-      cont('⬇️ (tender al sol)'),
+      cont('⬇️ (ciclo lavaseca)'),
     ],
   },
   {
@@ -84,7 +103,7 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     cells: [
       ...repeat(5, cell('free', '🎮', 'Libre Mañana', 'Libre mañana (2h 10m)')),
       cell('exercise', '💪', 'Calistenia Full', '10:30 – 12:30 PM'),
-      cell('free', '🎮', 'Libre Mañana', '10:30 – 1:00 PM'),
+      cell('free', '🎮', 'Libre Mañana', 'Descanso libre de domingo'),
     ],
   },
   {
@@ -92,9 +111,13 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     endMin: 885,
     label: '1:00 – 2:45 PM',
     cells: [
-      ...repeat(5, cell('neutral', '🍽️', 'Almuerzo + Trastes', 'Lavar al toque (evita olor)')),
+      cell('neutral', '🍽️', 'Almuerzo', 'Descanso post-comida'),
+      cell('clean', '🍽️', 'Almuerzo + Ollas', 'Ollas almuerzo + gabinetes'),
+      cell('neutral', '🍽️', 'Almuerzo', 'Descanso post-comida'),
+      cell('neutral', '🍽️', 'Almuerzo', 'Descanso post-comida'),
+      cell('clean', '🍽️', 'Almuerzo + Ollas', 'Ollas almuerzo + gabinetes'),
       cell('neutral', '🚿', 'Ducha + Almuerzo', '12:30 – 2:15 PM'),
-      cell('neutral', '🍽️', 'Almuerzo + Trastes', '1:00 – 2:30 PM'),
+      cell('neutral', '🍽️', 'Almuerzo', '1:00 – 2:30 PM'),
     ],
   },
   {
@@ -113,8 +136,8 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
       cell('study', '🔁', 'Práctica sin ver (Ctrl)', 'Repaso y juegos del tema de hoy'),
       cell('study', '🔁', 'Práctica sin ver (Ctrl)', 'Repaso y juegos del tema de hoy'),
       cell('study', '🔁', 'Práctica sin ver (Ctrl)', 'Repaso y juegos del tema de hoy'),
-      cell('clean', '🧹', 'Limpieza Profunda*', '4:30–6:00 (Ya bajó sol)'),
-      cell('clean', '🛏️', 'Poner Sábanas', '4:30–5:30 + Orden cuarto'),
+      cell('clean', '🪜', 'Limpieza', 'Estufa, comedor, patio, escaleras'),
+      cell('clean', '🪟', 'Limpieza', 'Ollas cena, baño 2do, clorox, ventanas'),
     ],
   },
   {
@@ -126,18 +149,13 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
       cell('exercise', '💪', 'Calistenia', 'Piernas + Movilidad'),
       cell('exercise', '💪', 'Calistenia', 'Full Body'),
       cont('⬇️ (sigue limpieza)'),
-      cell('free', '🎮', 'Libre Tarde', '5:30 – 7:00 PM'),
+      cell('free', '🎮', 'Libre Tarde', 'Descanso libre sin pantallas'),
     ],
   },
   {
     startMin: 1090, endMin: 1110, label: '6:10 – 6:30 PM',
     cells: [
-      cell('clean', '🧹', 'Cuarto + Ropa Sudada', 'Tender/lavar ropa + orden'),
-      cell('clean', '🧹', 'Escaleras + Pasadizo', 'Barrer + trapear fresco'),
-      cell('clean', '🧹', 'Estufa + Mesones', 'Cocina sin grasa'),
-      cell('clean', '🧹', 'Sala + Comedor', 'Barrer + trapear fresco'),
-      cell('clean', '🧹', 'Escaleras + Pasadizo', 'Barrer + trapear fresco'),
-      cell('free', '🎮', 'Libre', '6:00 – 7:00 PM'),
+      ...repeat(6, cell('free', '🛋️', 'Tiempo Libre', 'Respiro post-entreno antes de ducha')),
       cont('⬇️ (sigue libre)'),
     ],
   },
@@ -160,46 +178,43 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     endMin: 1200,
     label: '7:30 – 8:00 PM',
     cells: [
-      ...repeat(5, cell('neutral', '🍲', 'Cena')),
+      ...repeat(5, cell('neutral', '🍲', 'Cena', 'Comer tranquilo + hidratar')),
       ...repeat(2, cont('⬇️ (sigue cena)')),
     ],
   },
   {
     startMin: 1200,
-    endMin: 1215,
-    label: '8:00 – 8:15 PM',
-    cells: [
-      ...repeat(5, cell('clean', '🗑️', 'Trastes + Basura', 'Sacar orgánicos (evita moscas)')),
-      ...repeat(2, cell('clean', '🗑️', 'Trastes + Basura', 'Dejar cocina limpia')),
-    ],
-  },
-  {
-    startMin: 1215,
     endMin: 1320,
-    label: '8:15 – 10:00 PM',
+    label: '8:00 – 10:00 PM',
     cells: [
-      ...repeat(4, cell('free', '🎮', 'Libre Noche', 'Ocio fresco (1h 45m)')),
-      cell('free', '🎮', 'Libre Noche', 'Ocio viernes (1h 45m)'),
-      ...repeat(2, cell('free', '🎮', 'Libre Noche', '8:15 – 10:00 PM')),
+      ...repeat(4, cell('free', '🎮', 'Libre Noche', 'Ocio fresco (2h)')),
+      cell('free', '🎮', 'Libre Noche', 'Ocio viernes (2h)'),
+      ...repeat(2, cell('free', '🎮', 'Libre Noche', 'Ocio tranquilo antes de dormir')),
     ],
   },
   {
     startMin: 1320,
+    endMin: 1335,
+    label: '10:00 – 10:15 PM',
+    cells: [
+      ...repeat(7, cell('clean', '🗑️', 'Botar Basura Juntos', 'Todos los días a partir de las 10:00 PM')),
+    ],
+  },
+  {
+    startMin: 1335,
     endMin: 1350,
-    label: '10:00 – 10:30 PM',
+    label: '10:15 – 10:30 PM',
     cells: [
       ...repeat(5, cell('neutral', '🪥', 'Enjuague + Higiene', 'Dientes + cara fresca + música')),
-      ...repeat(2, cell('neutral', '🛏️', 'Higiene + Sueño')),
+      ...repeat(2, cell('neutral', '🪥', 'Higiene + Sueño', 'Dientes, cara fresca y preparar cama')),
     ],
   },
   {
     startMin: 1350,
     endMin: 1860,
-    label: '10:30 PM',
+    label: '10:30 PM – 7:00 AM',
     cells: [
-      ...repeat(5, cell('sleep', '💤', 'DORMIR', 'Cuarto ventilado (8h 30m)')),
-      cell('sleep', '💤', 'DORMIR', 'Cuarto ventilado (9h 30m)'),
-      cell('sleep', '💤', 'DORMIR', 'Cuarto ventilado (8h 30m)'),
+      ...repeat(7, cell('sleep', '💤', 'DORMIR', 'Cuarto ventilado (8h 30m)')),
     ],
   },
 ];
@@ -496,11 +511,11 @@ export const PISCO_TIPS = [
     body: 'Ducha rápida 5m al despertar + ducha completa 6:25 PM después de limpiar (nunca antes).',
   },
   {
-    title: '🗑️ Cero Olores/Moscas:',
+    title: '🗑️ Ollas + Gabinetes: En almuerzo (Mar/Vie) o cena (Lun/Jue/Dom) y botar la basura juntos 8:00 PM.',
     body: 'Trastes se lavan apenas terminas de almorzar/cenar y basura orgánica sale 8:00 PM.',
   },
   {
-    title: '☀️ Limpieza sin Sol:',
+    title: '☀️ Limpieza (6:10 PM Lun–Vie / 4:30 PM Sáb–Dom) + Botar basura juntos 8:00 PM.',
     body: 'Tareas físicas movidas a las 6:00 PM o 4:30 PM cuando baja el calor.',
   },
 ];
@@ -512,10 +527,7 @@ export function getActiveScheduleState(now: Date): {
 } {
   let jsDay = now.getDay();
   let currentMins = now.getHours() * 60 + now.getMinutes();
-  if (currentMins < 420) {
-    currentMins += 1440;
-    jsDay = (jsDay + 6) % 7;
-  }
+  
   const colIndex = jsDay === 0 ? 6 : jsDay - 1;
   const activeRow = SCHEDULE_ROWS.find(
     (r) => currentMins >= r.startMin && currentMins < r.endMin,
@@ -569,5 +581,27 @@ export function getMorningProgressSummary(st: StudyProgressState): {
   const total = steps.length;
   return { done, total, pct: Math.round((done / total) * 100) };
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
