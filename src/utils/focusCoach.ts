@@ -20,6 +20,34 @@ export function getLiveCoachAdvice(now: Date, nextPendingStep: number, weekDoneC
   const topicShort = stepMeta ? `Tema ${nextPendingStep}: ${stepMeta.title}` : `Tema ${nextPendingStep}`;
 
   const adaptation = resolveLiveAdaptation(getTodayAdaptation());
+  const urgentRow = SCHEDULE_ROWS.find((r) => {
+    const c = r.cells[colIdx];
+    return c && !c.isContinuation && r.startMin > nowMins && r.startMin - nowMins <= 5;
+  });
+  if (urgentRow && !adaptation?.waitingReturn) {
+    const nextCell = urgentRow.cells[colIdx];
+    const minsLeft = urgentRow.startMin - nowMins;
+    const tLow = nextCell.title.toLowerCase();
+    let prepTip = `Quedan ${minsLeft} min para ${nextCell.title}: cierra distracciones ahora y cambia de actividad al instante.`;
+    if (tLow.includes('almuerzo') || tLow.includes('cena')) {
+      prepTip = `Quedan ${minsLeft} min: pausa el video ahora, cierra pestañas, lávate las manos y ve directo a comer sin atrasarte.`;
+    } else if (nextCell.tag === 'study') {
+      prepTip = `Quedan ${minsLeft} min: corta videos y aleja el celular ya. Abre ${topicShort}, toma lápiz y hoja y arranca en 5 segundos sin pensarlo.`;
+    } else if (nextCell.tag === 'clean') {
+      prepTip = `Quedan ${minsLeft} min: suelta la pantalla ahora y arranca directo por el Paso 1 (remojo / arriba) antes de que aparezca la flojera.`;
+    } else if (nextCell.tag === 'exercise') {
+      prepTip = `Quedan ${minsLeft} min: deja el video ya, toma agua y ponte en posición para la primera serie sin negociar contigo.`;
+    } else if (tLow.includes('basura') || tLow.includes('ducha')) {
+      prepTip = `Quedan ${minsLeft} min: corta lo que estés viendo y hazlo en un solo movimiento ya; en 10 min quedas libre.`;
+    } else if (nextCell.tag === 'sleep') {
+      prepTip = `Quedan ${minsLeft} min: apaga pantallas y celular ya, acuéstate en cuarto ventilado para despertar fuerte mañana.`;
+    }
+    return {
+      badge: `⏳ En ${minsLeft} min · ${nextCell.title}`,
+      headline: prepTip,
+    };
+  }
+
   if (adaptation) {
     if (adaptation.scenario === 'all_nighter') {
       const alarm1 = fmtMin(adaptation.resumeAtMin);
@@ -87,8 +115,25 @@ export function getLiveCoachAdvice(now: Date, nextPendingStep: number, weekDoneC
   if (nextRow) {
     const nextCell = nextRow.cells[colIdx];
     const minsLeft = nextRow.startMin - nowMins;
+    const tLow = nextCell.title.toLowerCase();
     let prepTip = `En ${minsLeft} min empieza: ${nextCell.title}.`;
-    if (nextCell.tag === 'study') {
+    if (minsLeft <= 5) {
+      if (tLow.includes('almuerzo') || tLow.includes('cena')) {
+        prepTip = `Quedan ${minsLeft} min: pausa el video ahora, cierra pestañas, lávate las manos y ve directo a comer sin atrasarte.`;
+      } else if (nextCell.tag === 'study') {
+        prepTip = `Quedan ${minsLeft} min: corta videos y aleja el celular ya. Abre ${topicShort}, toma lápiz y hoja y arranca en 5 segundos sin pensarlo.`;
+      } else if (nextCell.tag === 'clean') {
+        prepTip = `Quedan ${minsLeft} min: suelta la pantalla ahora y arranca directo por el Paso 1 (remojo / arriba) antes de que aparezca la flojera.`;
+      } else if (nextCell.tag === 'exercise') {
+        prepTip = `Quedan ${minsLeft} min: deja el video ya, toma agua y ponte en posición para la primera serie sin negociar contigo.`;
+      } else if (tLow.includes('basura') || tLow.includes('ducha')) {
+        prepTip = `Quedan ${minsLeft} min: corta lo que estés viendo y hazlo en un solo movimiento ya; en 10 min quedas libre.`;
+      } else if (nextCell.tag === 'sleep') {
+        prepTip = `Quedan ${minsLeft} min: apaga pantallas y celular ya, acuéstate en cuarto ventilado para despertar fuerte mañana.`;
+      } else {
+        prepTip = `Quedan ${minsLeft} min para ${nextCell.title}: cierra distracciones ahora y cambia de actividad al instante.`;
+      }
+    } else if (nextCell.tag === 'study') {
       prepTip = `En ${minsLeft} min toca estudiar ${topicShort}. Ten lista tu hoja en blanco y lápiz.`;
     } else if (nextCell.tag === 'exercise') {
       prepTip = `En ${minsLeft} min toca ${nextCell.title}. Toma agua antes de empezar.`;
@@ -150,6 +195,8 @@ export function getLiveCoachAdvice(now: Date, nextPendingStep: number, weekDoneC
     actionStep: nextPendingStep,
   };
 }
+
+
 
 
 
