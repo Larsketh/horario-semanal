@@ -401,6 +401,15 @@ export function getAdaptedCellOverride(
   }
 
   // Buscar el paso adaptado que cae dentro de esta franja horaria
+  // Bloque propio AM de Ratas (7:45 - 8:00 AM): si estabas durmiendo hasta más tarde, se reubica al despertar
+  if (startMin === 465 && adaptation.resumeAtMin > 480) {
+    return {
+      emoji: '🐀',
+      title: 'Ratas · Toma AM (Al despertar)',
+      subtitle: `Reubicado a las ${fmtMin(adaptation.resumeAtMin)} · Bolita bebederos + ~8–10g/rata base casera`,
+      isAdapted: true,
+    };
+  }
   if (adaptation.scenario === 'all_nighter') {
     const sleepEnd = adaptation.resumeAtMin;
     const wakeRec = getTodayWakeRecord(); const isSleeping = adaptation.waitingReturn && !wakeRec; if (isSleeping) {
@@ -626,6 +635,7 @@ export function resolveLiveAdaptation(adaptation: ActiveDayAdaptation | null): A
 
   return adaptation;
 }
+
 
 
 

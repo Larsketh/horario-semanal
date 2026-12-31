@@ -27,6 +27,23 @@ const MARVIN_TASKS: Record<number, string[]> = {
   6: ['🍽️ 1. Remojar trastes (cena)', '🧺 2. Ordenar mesas cocina', '🚿 3. Baño 1er piso completo', '🧹 4. Trapear sala con clorox (final)'],
 };
 
+interface RatDayPlan {
+  proteinTag: string;
+  amBase: string;
+  pmProtein: string;
+  reward: string;
+}
+
+const RAT_WEEKLY_PLAN: Record<number, RatDayPlan> = {
+  0: { proteinTag: '🥚 Lunes · Huevo', amBase: 'Avena o arroz cocido', pmProtein: '~5–6 g huevo sancochado', reward: '1–2 girasol' },
+  1: { proteinTag: '🌱 Martes · Lentejas', amBase: 'Fideos o arroz cocido', pmProtein: '~5–6 g lentejas cocidas', reward: '1 girasol' },
+  2: { proteinTag: '🍗 Miércoles · Pollo', amBase: 'Arroz o avena cocida', pmProtein: '~4–5 g pollo sin sal', reward: '1–2 girasol' },
+  3: { proteinTag: '🌱 Jueves · Arvejas', amBase: 'Avena o camote cocido', pmProtein: '~5–6 g arvejas cocidas', reward: 'Trocito choclo' },
+  4: { proteinTag: '🥚 Viernes · Huevo', amBase: 'Papa o arroz cocido', pmProtein: '~5–6 g huevo sancochado', reward: '1–2 girasol' },
+  5: { proteinTag: '🌱 Sábado · Frijol', amBase: 'Fideos o papa cocida', pmProtein: '~5–6 g frijol cocido', reward: 'Trocito plátano' },
+  6: { proteinTag: '🐟 Domingo · Pescado', amBase: 'Avena o arroz cocido', pmProtein: '~4–5 g pescado sin espinas', reward: '1–2 girasol' },
+};
+
 function getBlockDescription(block: SelectedBlockData): string {
   const t = block.title;
   if (t.includes('Botar Basura')) return '🗑️ Sacar todas las bolsas de basura juntos a partir de las 10:00 PM para evitar moscas y malos olores.';
@@ -44,6 +61,7 @@ function getBlockDescription(block: SelectedBlockData): string {
   if (t.includes('Bloque Express')) return '⚡ Sesión corta de arranque (25–30 min): lee la teoría, haz los Niveles 1–3 y detente sin saturarte.';
   if (t.includes('Modo Papel')) return '⚡ Sin luz o internet: estudia con cuaderno y lápiz en hoja en blanco.';
   if (t.includes('Salud Primero')) return '🤒 Prioriza tu recuperación: hidrátate, descansa y haz solo 15 min suaves si te sientes bien.';
+  if (t.includes('Ratas')) return 'Pesar en CRUDO antes de cocinar (sin sal ni aderezos · repartir ~45% hembra / ~55% macho):';
   if (t.includes('Despertar')) return '🌅 Abrir ventana, ducha rápida de 5 min para activar el cuerpo y tomar desayuno.';
   if (t.includes('Almuerzo')) return '🍲 Almorzar tranquilo, hidratarte y descansar lejos del calor.';
   if (t.includes('Cena')) return '🍽️ Cenar ligero y mantener el orden en la mesa.';
@@ -179,9 +197,59 @@ export const BlockInfoModal: React.FC<BlockInfoModalProps> = ({ block, isCurrent
               );
             })()
           ) : (
-            <p className="whitespace-pre-line text-xs leading-relaxed text-[#e2e8f0]">{getBlockDescription(block)}</p>
-          )}
+            <p className="whitespace-pre-line text-xs leading-relaxed text-[#e2e8f0]">{getBlockDescription(block)}</p>)}
+
+        {block.title.includes('Ratas') && RAT_WEEKLY_PLAN[block.colIdx] && (
+          <div className="mt-2.5 space-y-2 text-xs">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-pink-400/30 bg-pink-950/20 px-3 py-2">
+                <div className="text-[10px] font-bold uppercase text-pink-300">♀ Hembra (~340 kcal/sem)</div>
+                <div className="text-sm font-black text-white">~16–18 g <span className="text-[11px] font-normal text-[#cbd5e1]">/ toma</span></div>
+              </div>
+              <div className="rounded-xl border border-sky-400/30 bg-sky-950/20 px-3 py-2">
+                <div className="text-[10px] font-bold uppercase text-sky-300">♂ Macho (~460 kcal/sem)</div>
+                <div className="text-sm font-black text-white">~20–22 g <span className="text-[11px] font-normal text-[#cbd5e1]">/ toma</span></div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#2f2942] bg-[#13121a] p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                  {block.startMin < 720 ? '🌅 Arma el Plato AM (Elige 1 de cada)' : `🌙 Arma la Cena · Sugerido: ${RAT_WEEKLY_PLAN[block.colIdx].proteinTag}`}
+                </span>
+                <span className="text-[10.5px] text-[#a1a1aa]">Si das ~3 g Mazuri, resta ~5 g de Base</span>
+              </div>
+
+              <div className="space-y-1.5 text-[11.5px] text-[#e2e8f0]">
+                <div className="rounded-lg border border-[#262335] bg-[#181624] px-2.5 py-1.5">
+                  <strong className="text-sky-300">1. Base en CRUDO (elige 1):</strong> 4–5g arroz · 4–5g fideo · 4–5g avena · 16–18g papa/camote
+                </div>
+                <div className="rounded-lg border border-[#262335] bg-[#181624] px-2.5 py-1.5">
+                  <strong className="text-emerald-300">2. Verdura en CRUDO (~5–6g):</strong> Zanahoria · Zapallo · Vainita · Brócoli · Pepino
+                </div>
+                {block.startMin < 720 ? (
+                  <div className="rounded-lg border border-[#262335] bg-[#181624] px-2.5 py-1.5">
+                    <strong className="text-amber-300">3. Extra AM:</strong> ~3g Mazuri <em>(solo si hay; si no, resta 2g de arroz/avena cruda)</em>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-[#262335] bg-[#181624] px-2.5 py-1.5">
+                    <strong className="text-fuchsia-300">3. Proteína en CRUDO (elige 1):</strong> 5g pollo · 5g pescado · 2–3g menestra seca · 5–6g huevo
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold text-[#cbd5e1]">
+              <span className="rounded-lg border border-[#262335] bg-[#161421] px-2.5 py-1">🚫 Sin sal, aceite, ajo ni cebolla</span>
+              <span className="rounded-lg border border-[#262335] bg-[#161421] px-2.5 py-1">🔒 1 jaula a la vez + lavar manos</span>
+              <span className="rounded-lg border border-[#262335] bg-[#161421] px-2.5 py-1">
+                {block.startMin < 720 ? '💧 Tocar bolita bebederos' : `🎁 ${RAT_WEEKLY_PLAN[block.colIdx].reward} (solo si hay) · 🗑️ Sobras 10 PM`}
+              </span>
+            </div>
+          </div>
+        )}
         </div>
+
         {lateMins > 0 && (
           <div className="mt-3 rounded-xl border border-rose-500/30 bg-rose-950/20 p-3">
             <p className="text-[11px] font-bold text-rose-200">¿Por qué te retrasaste o qué pasó en este bloque?</p>
@@ -199,6 +267,20 @@ export const BlockInfoModal: React.FC<BlockInfoModalProps> = ({ block, isCurrent
     </div>
   );
 };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

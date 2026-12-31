@@ -56,7 +56,21 @@ try {
     if (-not $bimCheck.Contains("MARVIN_TASKS[block.colIdx]")) { throw "Capa 26 Logica: Cartel de limpieza sin tareas reales" }
     $layers++
 
-    $tsCheck = Get-Content (Join-Path $root "src\utils\temarioSchedule.ts") -Raw -Encoding UTF8; if (-not $tsCheck.Contains("carryTopicAToday")) { throw "Capa Cascada Adaptativa Semanal rota" }; $layers++; if (-not $sgCheck.Contains("isPastUncompleted")) { throw "Capa Deteccion Visual Bloques Pasados rota" }; $layers++; $fcCheck = Get-Content (Join-Path $root "src\utils\focusCoach.ts") -Raw -Encoding UTF8; if (-not $fcCheck.Contains("pausa el video ahora")) { throw "Capa Avisos Anti-Flojera 5m rota" }; $layers++; if (-not $fcCheck.Contains("urgentRow")) { throw "Capa Avisos Anti-Flojera Dias Adaptados rota" }; $layers++; if (-not $sgCheck.Contains("const t1 = Math.min(endCell, wokeM + 25)")) { throw "Capa Tope 1:00 PM Sub-bloque rota" }; $layers++; if (-not $bimCheck.Contains("Tema reubicado:")) { throw "Capa Cartel Reubicacion 4:30 PM rota" }; $layers++; if (-not $bimCheck.Contains("Descanso tras limpiar")) { throw "Capa Coherencia Post-Entreno Adaptado rota" }; $layers++; $daCheck = Get-Content (Join-Path $root "src\utils\dayAdapter.ts") -Raw -Encoding UTF8; if (-not $daCheck.Contains("Ducha Fresca")) { throw "Capa Coherencia Ducha Fresca rota" }; $layers++; # Capa 35: Compilación TypeScript 0 errores
+    $tsCheck = Get-Content (Join-Path $root "src\utils\temarioSchedule.ts") -Raw -Encoding UTF8; if (-not $tsCheck.Contains("topic_active_days_v1_") -or -not $tsCheck.Contains("remainingDaysForBase")) { throw "Capa Ciclo 3 Dias Adaptativo rota" }; $layers++; if (-not $sgCheck.Contains("isPastUncompleted")) { throw "Capa Deteccion Visual Bloques Pasados rota" }; $layers++; $fcCheck = Get-Content (Join-Path $root "src\utils\focusCoach.ts") -Raw -Encoding UTF8; if (-not $fcCheck.Contains("pausa el video ahora")) { throw "Capa Avisos Anti-Flojera 5m rota" }; $layers++; if (-not $fcCheck.Contains("urgentRow")) { throw "Capa Avisos Anti-Flojera Dias Adaptados rota" }; $layers++; if (-not $sgCheck.Contains("const t1 = Math.min(endCell, wokeM + 25)")) { throw "Capa Tope 1:00 PM Sub-bloque rota" }; $layers++; if (-not $bimCheck.Contains("Tema reubicado:")) { throw "Capa Cartel Reubicacion 4:30 PM rota" }; $layers++; if (-not $bimCheck.Contains("Descanso tras limpiar")) { throw "Capa Coherencia Post-Entreno Adaptado rota" }; $layers++; $daCheck = Get-Content (Join-Path $root "src\utils\dayAdapter.ts") -Raw -Encoding UTF8; if (-not $daCheck.Contains("Ducha Fresca")) { throw "Capa Coherencia Ducha Fresca rota" }; $layers++; # Capa 35: Compilación TypeScript 0 errores
+        # Capa 39: Alineación calendario Lun-Dom (ancla 28 Dic + arranque oficial Jueves 31 Dic)
+    if (-not $tsContent.Contains("SCHEDULE_START_DAY = 28") -or -not $sgCheck.Contains("'2026-12-31'")) { throw "Capa Alineacion Jueves 31 Dic rota" }
+    $layers++
+
+    # Capa 40: Coherencia total de textos de pie de página y cenas de fin de semana
+    if ($appContent.Contains("8:00 PM") -or $appContent.Contains("6:10 PM") -or $sdContent.Contains("7:00 – 8:00 PM")) { throw "Capa Coherencia Pie/Cenas rota" }
+    $layers++
+
+    # Capa 41: Compilación TypeScript 0 errores
+    # Capa 42: Arranque Tema 1 en Jueves Semana 1 + Lanzador Segundo Plano activo
+    if (-not $tsContent.Contains("topic_active_days_v1_") -or -not $tsContent.Contains("remainingDaysForBase") -or -not (Test-Path (Join-Path $root "scripts\iniciar-segundo-plano.ps1"))) { throw "Capa Arranque Tema 1 / Segundo Plano rota" }
+    $layers++
+
+    # Capa 43: Compilación TypeScript 0 errores
     npx.cmd tsc --noEmit
     if ($LASTEXITCODE -ne 0) { throw "Errores de TypeScript" }
     $layers++
@@ -70,6 +84,16 @@ try {
 } finally {
     Pop-Location
 }
+
+
+
+
+
+
+
+
+
+
 
 
 

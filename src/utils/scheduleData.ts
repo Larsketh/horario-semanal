@@ -44,12 +44,20 @@ const repeat = (count: number, item: ScheduleCell): ScheduleCell[] =>
 export const SCHEDULE_ROWS: ScheduleRow[] = [
   {
     startMin: 420,
-    endMin: 480,
-    label: '7:00 – 8:00 AM',
+    endMin: 465,
+    label: '7:00 – 7:45 AM',
     cells: [
       ...repeat(5, cell('neutral', '🌅', 'Despertar 7:00', 'Ventilar + Ducha fría 5m + Desayuno')),
-      cell('neutral', '🛏️', 'Despertar 8:00', 'Ducha fresca + Desayuno'),
-      cell('neutral', '🛏️', 'Despertar 8:00', 'Quitar sábanas + Desayuno'),
+      cell('neutral', '🛏️', 'Despertar', 'Ducha fresca + Desayuno'),
+      cell('neutral', '🛏️', 'Despertar', 'Quitar sábanas + Desayuno'),
+    ],
+  },
+  {
+    startMin: 465,
+    endMin: 480,
+    label: '7:45 – 8:00 AM',
+    cells: [
+      ...repeat(7, cell('neutral', '🐀', 'Ratas · Toma AM', 'Revisar bolita bebederos + ♀ ~17g / ♂ ~21g cocido (Mazuri solo si hay) · 2 jaulas')),
     ],
   },
   {
@@ -170,16 +178,29 @@ export const SCHEDULE_ROWS: ScheduleRow[] = [
     startMin: 1135, endMin: 1170, label: '6:55 – 7:30 PM',
     cells: [
       ...repeat(5, cell('free', '🍎', 'Snack + Fresco', '40m descanso')),
-      ...repeat(2, cell('neutral', '🍽️', 'Cena', '7:00 – 8:00 PM')),
+      ...repeat(2, cell('free', '🌤️', 'Tarde Libre', '45m descanso previo a cena')),
     ],
   },
   {
     startMin: 1170,
-    endMin: 1200,
-    label: '7:30 – 8:00 PM',
+    endMin: 1185,
+    label: '7:30 – 7:45 PM',
     cells: [
-      ...repeat(5, cell('neutral', '🍲', 'Cena', 'Comer tranquilo + hidratar')),
-      ...repeat(2, cont('⬇️ (sigue cena)')),
+      cell('neutral', '🐀', 'Ratas · Cena (🥚 ~3–4g Huevo)', 'Medir al momento ~3–4g huevo + ~4g arroz + ~2g brócoli (2 jaulas)'),
+      cell('neutral', '🐀', 'Ratas · Cena (🌱 ~3g Lentejas)', 'Medir al momento ~3g lentejas + ~4g papa + ~2g vainitas (2 jaulas)'),
+      cell('neutral', '🐀', 'Ratas · Cena (🍗 ~2–3g Pollo)', 'Medir al momento ~2–3g pollo + ~4g fideos + ~2g espinaca (2 jaulas)'),
+      cell('neutral', '🐀', 'Ratas · Cena (🌱 ~3g Arvejas)', 'Medir al momento ~3g arvejas + ~4g camote + ~2g zanahoria (2 jaulas)'),
+      cell('neutral', '🐀', 'Ratas · Cena (🥚 ~3–4g Huevo)', 'Medir al momento ~3–4g huevo + ~4g arroz + ~2g zapallo (2 jaulas)'),
+      cell('neutral', '🐀', 'Ratas · Cena (🌱 ~3g Frijol)', 'Medir al momento ~3g frijol cocido + ~4g arroz + ~2g pepino (2 jaulas)'),
+      cell('neutral', '🐀', 'Ratas · Cena (🐟 ~2–3g Pescado)', 'Medir al momento ~2–3g pescado + ~4g papa + ~2g choclo (2 jaulas)'),
+    ],
+  },
+  {
+    startMin: 1185,
+    endMin: 1200,
+    label: '7:45 – 8:00 PM',
+    cells: [
+      ...repeat(7, cell('neutral', '🍽️', 'Cena', 'Cenar tranquilo y mantener orden en mesa')),
     ],
   },
   {
@@ -581,6 +602,12 @@ export function getMorningProgressSummary(st: StudyProgressState): {
   const total = steps.length;
   return { done, total, pct: Math.round((done / total) * 100) };
 }
+
+
+
+
+
+
 
 
 

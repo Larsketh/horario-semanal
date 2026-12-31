@@ -11,7 +11,7 @@ import type {
 
 export const SCHEDULE_START_YEAR = 2026;
 export const SCHEDULE_START_MONTH_INDEX = 11; // Diciembre
-export const SCHEDULE_START_DAY = 28; // Lunes 28 de diciembre de 2026 (Inicio Plan 1 Año UNI)
+export const SCHEDULE_START_DAY = 28; // Lunes 28 Dic 2026 (ancla semanal Lun-Dom; arranque oficial Jueves 31 Dic)
 export const TOPICS_PER_WEEK = 8;
 export const TOTAL_SCHEDULE_WEEKS = 53;
 
@@ -217,52 +217,90 @@ export function resolveWeeklyTemarioSlots(
 ): Record<string, ResolvedScheduleSlot> {
   const safeWeek = clampWeekIndex(weekIdx);
   const now = new Date();
-  const isCurrentW = safeWeek === getWeekIndexForDate(now);
+  const todayIso = formatIsoDate(now);
+  const currentW = getWeekIndexForDate(now);
+  const isCurrentW = safeWeek === currentW;
   const jsD = now.getDay();
   const todayCol = jsD === 0 ? 6 : jsD - 1;
-  const nowMin = now.getHours() * 60 + now.getMinutes();
 
-  // Cola viva: arranca siempre desde el primer tema pendiente real del temario
+  // Cola viva: primer tema pendiente real del temario
   const pendingSteps = FLAT_STEPS.filter((s) => !temarioMap[`step_${s.step}`]);
   const livePool = pendingSteps.length > 0 ? pendingSteps : FLAT_STEPS;
-  const offset = isCurrentW ? 0 : Math.max(0, (safeWeek - getWeekIndexForDate(now)) * 2);
-  const topicA = livePool[offset] ?? livePool[0] ?? null;
-  const topicB = livePool[offset + 1] ?? topicA;
-  const firstDone = FLAT_STEPS.filter((s) => Boolean(temarioMap[`step_${s.step}`])).slice(-1)[0] ?? null;
-  const result: Record<string, ResolvedScheduleSlot> = {};
+  const baseTopic = livePool[0] ?? FLAT_STEPS[0];
+  const nextTopic = livePool[1] ?? baseTopic;
 
-  // Si hoy ya pasó la mañana (>= 10:50 AM) y Tema A sigue pendiente, arrastra Tema A en cascada
-  const carryTopicAToday = isCurrentW && topicA && !temarioMap[`step_${topicA.step}`] && (todayCol > 2 || (todayCol === 2 && nowMin >= 650));
+  // Leer días activos registrados para el tema actual (arranca recién cuando entras a clase)
+  let activeDays: string[] = [];
+  if (baseTopic && typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(`topic_active_days_v1_${baseTopic.step}`);
+      if (raw) activeDays = JSON.parse(raw);
+    } catch { /* ignore */ }
+  }
 
-  const pickTopic = (colIdx: number, startMin: number): TemarioFlatStep | null => {
-    if (carryTopicAToday && colIdx === todayCol && startMin === 990) return topicA;
-    if (colIdx <= 1) return topicA;
-    if (colIdx === 2 && startMin < 900) return topicA;
-    return topicB;
+  // Cuántos días activos ya lleva este tema antes de hoy (0 = aún no empieza o hoy es Día 1/3)
+  const pastDaysCount = activeDays.filter((d) => d < todayIso).length;
+  const hasEnteredToday = activeDays.includes(todayIso);
+  const currentDayNum = Math.min(3, pastDaysCount + 1); // 1, 2 o 3
+  const remainingDaysForBase = Math.max(1, 3 - pastDaysCount); // Días que faltan (3, 2 o 1)
+
+  // Mapear los días hábiles de la semana actual (L-V, saltando previos al 2026-12-31) al ciclo de 3 días
+  const activeWeekdayCols = [0, 1, 2, 3, 4].filter((c) => {
+    const dIso = formatIsoDate(getDateForWeekDay(safeWeek, c));
+    return dIso >= '2026-12-31';
+  });
+
+  const pickTopicForCol = (colIdx: number): { step: TemarioFlatStep | null; dayBadge: string } => {
+    if (!isCurrentW) {
+      const futureOffset = Math.max(0, Math.floor(((safeWeek - currentW) * 5) / 3));
+      const futStep = livePool[futureOffset] ?? baseTopic;
+      return { step: futStep, dayBadge: 'Plan 3 días' };
+    }
+
+    const startAnchorCol = activeWeekdayCols.includes(todayCol)
+      ? todayCol
+      : (activeWeekdayCols.find((c) => c > todayCol) ?? activeWeekdayCols[0] ?? 0);
+
+    const posFromAnchor = activeWeekdayCols.indexOf(colIdx) - activeWeekdayCols.indexOf(startAnchorCol);
+
+    if (posFromAnchor <= 0) {
+      const label = hasEnteredToday
+        ? `Día ${currentDayNum}/3 · En curso`
+        : pastDaysCount === 0
+          ? 'Día 1/3 · Arranca al entrar'
+          : `Día ${currentDayNum}/3 · Continúa`;
+      return { step: baseTopic, dayBadge: label };
+    }
+
+    if (posFromAnchor < remainingDaysForBase) {
+      const dayNumber = Math.min(3, currentDayNum + posFromAnchor);
+      return { step: baseTopic, dayBadge: `Día ${dayNumber}/3 · Consolidación` };
+    }
+
+    const nextDayNum = posFromAnchor - remainingDaysForBase + 1;
+    return { step: nextTopic, dayBadge: `Día ${Math.min(3, nextDayNum)}/3 · Siguiente tema` };
   };
 
+  const result: Record<string, ResolvedScheduleSlot> = {};
+
   for (const slot of WEEKDAY_STUDY_SLOTS) {
+    const slotIso = formatIsoDate(getDateForWeekDay(safeWeek, slot.colIdx));
+    if (slotIso < '2026-12-31') continue;
+
     const slotKey = makeSlotKey(slot.colIdx, slot.startMin);
     const pinKey = makeWeeklyPinKey(safeWeek, slot.colIdx, slot.startMin);
     const pin = pinMap[pinKey];
     const pinnedStep = pin ? getTemarioStepByNumber(pin.step) : null;
-    const assigned = pinnedStep ?? pickTopic(slot.colIdx, slot.startMin);
-    const isRecoveredStudySlot = Boolean(carryTopicAToday && !pinnedStep && slot.colIdx === 2 && slot.startMin === 990);
+    const { step: autoStep, dayBadge } = pickTopicForCol(slot.colIdx);
+    const assigned = pinnedStep ?? autoStep;
 
-    if (slot.track === 'practice' && !isRecoveredStudySlot) {
-      const pair: TemarioFlatStep[] = [];
-      if (slot.colIdx === 4 && topicA && topicB && topicA.step !== topicB.step) {
-        pair.push(topicA, topicB);
-      } else if (assigned) {
-        pair.push(assigned);
-        if (slot.colIdx >= 3 && topicA && topicA.step !== assigned.step) pair.push(topicA);
-        else if (firstDone && firstDone.step !== assigned.step) pair.push(firstDone);
-      }
+    if (slot.track === 'practice') {
+      const pair: TemarioFlatStep[] = assigned ? [assigned] : [];
       result[slotKey] = {
         slotKey, pinKey: slotKey,
         colIdx: slot.colIdx,
         startMin: slot.startMin,
-        timeLabel: slot.timeLabel,
+        timeLabel: `${slot.timeLabel} · ${dayBadge}`,
         track: 'practice',
         mode: 'practice',
         primaryStep: assigned,
@@ -277,7 +315,7 @@ export function resolveWeeklyTemarioSlots(
       slotKey, pinKey: slotKey,
       colIdx: slot.colIdx,
       startMin: slot.startMin,
-      timeLabel: slot.timeLabel,
+      timeLabel: `${slot.timeLabel} · ${dayBadge}`,
       track: slot.track,
       mode: pinnedStep ? 'manual' : 'auto',
       primaryStep: assigned,
@@ -305,6 +343,12 @@ export function getNextPendingStepAfter(currentStepNum: number, _track: 'stem' |
   for (const s of FLAT_STEPS) if (s.step !== currentStepNum && !temarioMap[`step_${s.step}`]) return s;
   return null;
 }
+
+
+
+
+
+
 
 
 

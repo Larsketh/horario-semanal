@@ -67,7 +67,7 @@ export class SafeBoundary extends React.Component<{ children: React.ReactNode },
     if (this.state.hasError) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-[#120f1d] p-6 text-white">
-          <div className="max-w-md rounded-2xl border border-rose-34/34 bg-[#1c172b] p-6 shadow-2xl">
+          <div className="max-w-md rounded-2xl border border-rose-37/37 bg-[#1c172b] p-6 shadow-2xl">
             <p className="text-[11px] font-bold uppercase tracking-wider text-rose-400">{this.state.layer}</p>
             <h2 className="mt-1 text-lg font-black text-white">⚠️ Escudo Protector Activado</h2>
             <p className="mt-2 rounded-lg bg-black/45 p-3 font-mono text-xs text-rose-200">{this.state.message}</p>
@@ -83,7 +83,7 @@ export class SafeBoundary extends React.Component<{ children: React.ReactNode },
   }
 }
 
-const LAST_VERIFIED_AT = '01:19:04 AM';
+const LAST_VERIFIED_AT = '03:00:11 AM';
 
 export const LiveShieldBadge: React.FC = () => {
   const [status, setStatus] = useState<'ok' | 'updated' | 'down'>('ok');
@@ -121,15 +121,15 @@ export const LiveShieldBadge: React.FC = () => {
       title="Escudo verificado · Hora exacta de la última validación sin errores"
       className={`fixed bottom-2 right-2 z-40 flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-mono font-bold backdrop-blur-sm pointer-events-none transition-colors ${
         status === 'ok'
-          ? 'border-emerald-34/34 bg-[#111c19]/90 text-emerald-200'
+          ? 'border-emerald-37/37 bg-[#111c19]/90 text-emerald-200'
           : status === 'updated'
-          ? 'border-sky-34/34 bg-sky-34/34 text-sky-200'
-          : 'border-rose-34/34 bg-rose-34/34 text-rose-200'
+          ? 'border-sky-37/37 bg-sky-37/37 text-sky-200'
+          : 'border-rose-37/37 bg-rose-37/37 text-rose-200'
       }`}
     >
       <span>
         {status === 'ok'
-          ? `🛡️ 34/34 · ${LAST_VERIFIED_AT}`
+          ? `🛡️ 37/37 · ${LAST_VERIFIED_AT}`
           : status === 'updated'
           ? `✅ Actualizado · ${LAST_VERIFIED_AT}`
           : '🔴 Sin servidor'}
@@ -137,6 +137,25 @@ export const LiveShieldBadge: React.FC = () => {
     </div>
   );
 };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
