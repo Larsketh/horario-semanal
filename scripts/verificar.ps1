@@ -56,7 +56,7 @@ try {
     if (-not $bimCheck.Contains("MARVIN_TASKS[block.colIdx]")) { throw "Capa 26 Logica: Cartel de limpieza sin tareas reales" }
     $layers++
 
-    $tsCheck = Get-Content (Join-Path $root "src\utils\temarioSchedule.ts") -Raw -Encoding UTF8; if (-not $tsCheck.Contains("carryTopicAToday")) { throw "Capa Cascada Adaptativa Semanal rota" }; $layers++; if (-not $sgCheck.Contains("isPastUncompleted")) { throw "Capa Deteccion Visual Bloques Pasados rota" }; $layers++; $fcCheck = Get-Content (Join-Path $root "src\utils\focusCoach.ts") -Raw -Encoding UTF8; if (-not $fcCheck.Contains("pausa el video ahora")) { throw "Capa Avisos Anti-Flojera 5m rota" }; $layers++; if (-not $fcCheck.Contains("urgentRow")) { throw "Capa Avisos Anti-Flojera Dias Adaptados rota" }; $layers++; # Capa 31: Compilación TypeScript 0 errores
+    $tsCheck = Get-Content (Join-Path $root "src\utils\temarioSchedule.ts") -Raw -Encoding UTF8; if (-not $tsCheck.Contains("carryTopicAToday")) { throw "Capa Cascada Adaptativa Semanal rota" }; $layers++; if (-not $sgCheck.Contains("isPastUncompleted")) { throw "Capa Deteccion Visual Bloques Pasados rota" }; $layers++; $fcCheck = Get-Content (Join-Path $root "src\utils\focusCoach.ts") -Raw -Encoding UTF8; if (-not $fcCheck.Contains("pausa el video ahora")) { throw "Capa Avisos Anti-Flojera 5m rota" }; $layers++; if (-not $fcCheck.Contains("urgentRow")) { throw "Capa Avisos Anti-Flojera Dias Adaptados rota" }; $layers++; if (-not $sgCheck.Contains("const t1 = Math.min(endCell, wokeM + 25)")) { throw "Capa Tope 1:00 PM Sub-bloque rota" }; $layers++; if (-not $bimCheck.Contains("Tema reubicado:")) { throw "Capa Cartel Reubicacion 4:30 PM rota" }; $layers++; if (-not $bimCheck.Contains("Descanso tras limpiar")) { throw "Capa Coherencia Post-Entreno Adaptado rota" }; $layers++; $daCheck = Get-Content (Join-Path $root "src\utils\dayAdapter.ts") -Raw -Encoding UTF8; if (-not $daCheck.Contains("Ducha Fresca")) { throw "Capa Coherencia Ducha Fresca rota" }; $layers++; # Capa 35: Compilación TypeScript 0 errores
     npx.cmd tsc --noEmit
     if ($LASTEXITCODE -ne 0) { throw "Errores de TypeScript" }
     $layers++
@@ -70,6 +70,12 @@ try {
 } finally {
     Pop-Location
 }
+
+
+
+
+
+
 
 
 

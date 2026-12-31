@@ -464,6 +464,22 @@ export function getAdaptedCellOverride(
         isAdapted: true,
       };
     }
+    if (startMin === 1090) {
+      return {
+        emoji: '🛋️',
+        title: 'Tiempo Libre',
+        subtitle: 'Descanso tras limpiar antes de ducha',
+        isAdapted: true,
+      };
+    }
+    if (startMin === 1110) {
+      return {
+        emoji: '🚿',
+        title: 'Ducha Fresca',
+        subtitle: 'Quitar sudor + ropa limpia',
+        isAdapted: true,
+      };
+    }
   }
 
   if (adaptation.scenario === 'woke_late') {
@@ -610,6 +626,7 @@ export function resolveLiveAdaptation(adaptation: ActiveDayAdaptation | null): A
 
   return adaptation;
 }
+
 
 
 

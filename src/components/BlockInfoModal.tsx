@@ -1,4 +1,5 @@
-﻿/**
+﻿import { getTodayAdaptation } from '../utils/dayAdapter';
+/**
  * [GUÍA] CARTEL DE DETALLE POR BLOQUE
  * - Muestra el día (Día 1, Día 2...), hora en AM/PM, tareas de limpieza o descripción del bloque.
  */
@@ -17,13 +18,13 @@ interface BlockInfoModalProps {
 }
 
 const MARVIN_TASKS: Record<number, string[]> = {
-  0: ['🍽️ 1. Remojar ollas cena + gabinetes', '🪟 2. Ventanas sala (arriba)', '🚿 3. Baño 2do piso completo', '🧹 4. Trapear sala con clorox (final)'],
-  1: ['🍽️ 1. Remojar ollas alm. + gabinetes', '🚿 2. Baño 1er piso completo', '🧽 3. Trapear cocina', '🏡 4. Limpiar exterior y fachada (final)'],
-  2: ['🔥 1. Remojar estufa y grasa', '🧊 2. Refrigerador (adentro → afuera)', '🪑 3. Mesa comedor y sillas', '🌿 4. Patio cocina (al final)'],
-  3: ['🍽️ 1. Remojar ollas cena + gabinetes', '🏠 2. Limpiar 3er piso (arriba)', '🚿 3. Baño 2do piso completo', '🧹 4. Trapear sala con clorox (final)'],
-  4: ['🍽️ 1. Remojar ollas alm. + gabinetes', '🧺 2. Ordenar mesas cocina', '🚿 3. Baño 1er piso completo', '🧽 4. Trapear cocina (final)'],
-  5: ['🔥 1. Remojar estufa y grasa', '🪜 2. Escaleras y pasadizo (arriba → abajo)', '🪑 3. Mesa comedor y sillas', '🌿 4. Patio cocina (al final)'],
-  6: ['🍽️ 1. Remojar ollas cena + gabinetes', '🪟 2. Ventanas sala (arriba)', '🚿 3. Baño 2do piso completo', '🧹 4. Trapear sala con clorox (final)'],
+  0: ['🍽️ 1. Remojar trastes (cena)', '🧺 2. Ordenar mesas cocina', '🚿 3. Baño 1er piso completo', '🧹 4. Trapear sala con clorox (final)'],
+  1: ['🍽️ 1. Remojar trastes (almuerzo)', '🪟 2. Ventanas cocina (arriba)', '🪑 3. Limpiar mesa (cena)', '🧽 4. Trapear cocina (final)'],
+  2: ['🔥 1. Remojar estufa (grasa)', '🏠 2. Limpiar 3er piso (arriba)', '🚿 3. Baño 1er piso completo', '🌿 4. Patio cocina (al final)'],
+  3: ['🍽️ 1. Remojar trastes (cena)', '🪟 2. Ventanas sala (arriba)', '🚿 3. Baño 1er piso completo', '🧹 4. Trapear sala con clorox (final)'],
+  4: ['🍽️ 1. Remojar trastes (almuerzo)', '🪜 2. Escaleras y pasadizo (arriba → abajo)', '🪑 3. Limpiar mesa (cena)', '🧽 4. Trapear cocina (final)'],
+  5: ['🔥 1. Remojar estufa (grasa)', '🛏️ 2. Lavar y acomodar fundas', '🪑 3. Limpiar mesa (cena)', '🚿 4. Baño 1er piso completo (final)'],
+  6: ['🍽️ 1. Remojar trastes (cena)', '🧺 2. Ordenar mesas cocina', '🚿 3. Baño 1er piso completo', '🧹 4. Trapear sala con clorox (final)'],
 };
 
 function getBlockDescription(block: SelectedBlockData): string {
@@ -50,7 +51,7 @@ function getBlockDescription(block: SelectedBlockData): string {
   if (t.includes('Snack')) return '🍎 Comer algo fresco y descansar antes de cenar.';
   if (t.includes('Higiene') || t.includes('Enjuague')) return '🪥 Lavarse los dientes, refrescarse la cara y dejar lista la cama.';
   if (t.includes('DORMIR')) return '💤 Acostarte a las 10:30 PM en cuarto ventilado y sin pantallas para consolidar lo aprendido.';
-  if (t.includes('Libre')) return `🎮 Tiempo libre (${block.subtitle || 'Descanso'}) · Relájate y recarga energía.`;
+  if (t.includes('Libre')) { const adapt = getTodayAdaptation(); const noWorkout = adapt && (adapt.scenario === 'all_nighter' || adapt.scenario === 'unwell'); const sub = noWorkout ? (block.subtitle || 'Descanso').replace('Respiro post-entreno', 'Descanso tras limpiar') : (block.subtitle || 'Descanso'); return `🎮 Tiempo libre (${sub}) · Relájate y recarga energía.`; }
   return block.subtitle || block.title;
 }
 
@@ -158,7 +159,7 @@ export const BlockInfoModal: React.FC<BlockInfoModalProps> = ({ block, isCurrent
                 );
               })}
             </ul>
-          ) : block.title.includes('Estudio Express') ? (() => { const sEnd = Math.min(block.endMin, block.startMin + 25); return (<ul className="list-none space-y-1.5 text-xs text-[#e2e8f0]"><li>📖 <strong className="text-fuchsia-300">{fmtAmPm(block.startMin)} – {fmtAmPm(sEnd)}:</strong> Estudio activo (25 min · Niveles 1–5)</li><li>💧 <strong className="text-sky-300">{fmtAmPm(sEnd)} – {fmtAmPm(block.endMin)}:</strong> Pausa corta e hidratación ({block.endMin - sEnd} min)</li></ul>); })() : block.title.includes('Recuperación Activa') ? (
+          ) : block.title.includes('Estudio Express') ? (() => { const sEnd = Math.min(block.endMin, block.startMin + 25); return (<ul className="list-none space-y-1.5 text-xs text-[#e2e8f0]"><li>📖 <strong className="text-fuchsia-300">{fmtAmPm(block.startMin)} – {fmtAmPm(sEnd)}:</strong> Tema reubicado: {block.rawCellTitle || "Tema 1"} (25 min · Teoría + Niveles 1–5)</li><li>💧 <strong className="text-sky-300">{fmtAmPm(sEnd)} – {fmtAmPm(block.endMin)}:</strong> Pausa corta e hidratación ({block.endMin - sEnd} min)</li></ul>); })() : block.title.includes('Recuperación Activa') ? (
             (() => {
               const parseAmPm = (str: string): number => {
                 const m = str.match(/(\d+):(\d+)\s*(AM|PM)/i);
@@ -174,7 +175,7 @@ export const BlockInfoModal: React.FC<BlockInfoModalProps> = ({ block, isCurrent
               const s1Start = nowM > origT2 ? Math.min(block.endMin - 25, nowM) : t1;
               const s1End = Math.min(block.endMin, s1Start + 25);
               return (
-                <p className="text-xs leading-relaxed text-[#e2e8f0]">🌅 Desayuno ligero + hidratación</p>
+                <p className="text-xs leading-relaxed text-[#e2e8f0]">{nowM >= 780 ? "⏭️ Bloque de mañana cerrado a la 1:00 PM. Tu estudio quedó reubicado a las 4:30 PM." : "🌅 Desayuno ligero + hidratación"}</p>
               );
             })()
           ) : (
@@ -198,6 +199,12 @@ export const BlockInfoModal: React.FC<BlockInfoModalProps> = ({ block, isCurrent
     </div>
   );
 };
+
+
+
+
+
+
 
 
 

@@ -224,7 +224,7 @@ export function ScheduleGrid({ activeJsDay, activeColIndex, activeRowStart, isCu
                           </td>
                         );
                       }
-                      const t1 = wokeM + 25;
+                      const t1 = Math.min(endCell, wokeM + 25);
                       const origT2 = Math.min(endCell, t1 + 25);
                       const missedStudy1 = liveNow > origT2;
                       let s1Start = t1;
@@ -246,7 +246,7 @@ export function ScheduleGrid({ activeJsDay, activeColIndex, activeRowStart, isCu
                           <div className="flex flex-col gap-1 text-center text-[11px]">
                             <div onClick={() => openBlockCard(colIdx, rowIdx, dayName)} className={`cursor-pointer rounded-md border px-2 py-1 ${liveNow > t1 ? 'border-[#2c263d] bg-[#181622] opacity-55' : 'border-amber-400/50 bg-amber-950/40 ring-1 ring-amber-300/60'}`}>
                               <div className="font-mono-tabular text-[10px] font-bold text-amber-300">{fmtSlotMin(wokeM)} – {fmtSlotMin(t1)}</div>
-                              <div className="font-bold text-amber-100">🌅 Desayuno ligero + Agua</div>
+                              <div className="font-bold text-amber-100">{endCell - wokeM < 15 ? `💧 Agua rápida (${Math.max(1, endCell - wokeM)} min) → Almuerzo` : '🌅 Desayuno ligero + Agua'}</div>
                             </div>
                             {missedStudy1 && (
                               <div className="rounded-md border border-rose-500/35 bg-rose-950/25 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
@@ -305,6 +305,9 @@ export function ScheduleGrid({ activeJsDay, activeColIndex, activeRowStart, isCu
     </>
   );
 }
+
+
+
 
 
 
